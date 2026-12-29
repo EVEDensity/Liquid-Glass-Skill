@@ -36,21 +36,24 @@ const css = `
 .glass-theme-toggle[aria-checked="false"] .theme-thumb { translate: var(--gtt-travel) 0; }
 .glass-theme-toggle[data-dragging] .theme-thumb { transition: none; }
 .glass-theme-toggle .theme-glow {
-  position: absolute; inset: -5px; border-radius: calc(var(--gtt-radius) + 5px);
-  border: 5px solid transparent; border-bottom-color: var(--glow-color);
+  --rim: var(--gtt-inset);
+  position: absolute; inset: calc(-1 * var(--rim)); border-radius: calc(var(--gtt-radius) + var(--rim));
   pointer-events: none;
   filter: blur(1.4px) drop-shadow(0 0 8px var(--glow-color)) drop-shadow(0 0 24px var(--glow-color)) drop-shadow(0 0 58px var(--glow-color));
-  rotate: var(--glow-rot, 0deg);
 }
+/* Sweep illumination around the rounded edge without rotating the square itself. */
 .glass-theme-toggle .theme-glow::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit;
-  border: 2px solid transparent; border-bottom-color: rgb(255 255 255 / .85);
-  filter: blur(.5px);
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  padding: var(--rim);
+  background: conic-gradient(from var(--glow-rot, 0deg), transparent 127deg, var(--glow-color) 150deg,
+    var(--glow-color) 210deg, transparent 233deg);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 .glass-theme-toggle .theme-icon {
   grid-area: 1 / 1; width: 44px; height: 44px;
   color: var(--icon-color, #fff3e2);
-  filter: drop-shadow(0 0 3px var(--icon-halo, rgb(255 225 190 / .7)));
+  filter: drop-shadow(0 0 1px var(--icon-shadow,transparent)) drop-shadow(0 0 3px var(--icon-halo, rgb(255 225 190 / .7)));
 }
 /* The bare variant leaves the glass surfaces to a host scene canvas, but keeps
    the edge shadows: they read over the host backdrop and give the track depth. */
@@ -80,10 +83,10 @@ const css = `
 }
 @supports (color: color-mix(in srgb, black, white)) {
   .glass-theme-toggle:not([data-bare]) .theme-track {
-    background: color-mix(in srgb, #e6e4df, #16171a var(--glass-night));
+    background: color-mix(in srgb, color-mix(in srgb, #e6e4df, #16171a var(--glass-night)), #62617d var(--gtt-dusk));
   }
   .glass-theme-toggle:not([data-bare]) .theme-thumb {
-    background: color-mix(in srgb, rgb(255 255 255 / .58), rgb(33 36 42 / .92) var(--glass-night));
+    background: color-mix(in srgb, color-mix(in srgb, rgb(255 255 255 / .58), rgb(33 36 42 / .92) var(--glass-night)), #2b3553 var(--gtt-dusk));
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass-theme-toggle:not([data-bare]) .theme-thumb {
@@ -101,6 +104,7 @@ const css = `
   .glass-theme-toggle .theme-thumb { background: ButtonFace; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .glass-theme-toggle .theme-glow { display: none; }
   .glass-theme-toggle .theme-icon { color: ButtonText; filter: none; }
+  .glass-theme-toggle .theme-icon rect { fill:ButtonText !important; }
 }
 `;
 
@@ -151,34 +155,20 @@ const sunBitmap = [
   '....................',
 ];
 
-function pixels(rows) {
-  return rows.flatMap((row, y) => [...row].flatMap((cell, x) => cell === '.' ? [] : [{
-    x: x + .5, y: y + .5, opacity: cell === '+' ? .24 : cell === 'o' ? .63 : 1,
-  }])).sort((a, b) => Math.atan2(a.y - 10, a.x - 10) - Math.atan2(b.y - 10, b.x - 10));
-}
-
 const mix = (a, b, p) => a + (b - a) * p;
 const clampUnit = p => Math.max(0, Math.min(1, p));
 const travelTimeScale = 1.85;
 const arcResponseMs = 145;
-const moonPixels = pixels(moonBitmap);
-const sunPixels = pixels(sunBitmap);
-const pixelCount = Math.max(moonPixels.length, sunPixels.length);
-function distributePixels(icon) {
-  const slots = Array(pixelCount).fill(null);
-  icon.forEach((pixel, index) => {
-    slots[Math.floor(index * pixelCount / icon.length)] = pixel;
-  });
-  return slots;
-}
-const moonSlots = distributePixels(moonPixels);
-const sunSlots = distributePixels(sunPixels);
-const pixelPairs = moonSlots.map((moon, i) => {
-  const sun = sunSlots[i];
-  const point = moon ?? sun;
-  const ghost = { x: mix(10, point.x, .35), y: mix(10, point.y, .35), opacity: 0 };
-  return { from: moon ?? ghost, to: sun ?? ghost, delay: ((i * 29) % 97) / 97 * .30 };
-});
+// Lock the icon to a single grid. A moving shadow carves out the lit crescent,
+// so the silhouette never dissolves into scattered pixels during a drag.
+const opacity = cell => cell === '#' ? 1 : cell === '+' ? .24 : cell === 'o' ? .63 : 0;
+const grid = moonBitmap.flatMap((row, y) => [...row].flatMap((cell,x) => {
+  const moon = opacity(cell), sun = opacity(sunBitmap[y][x]);
+  const radius = Math.hypot(x-9.5,y-9.5);
+  if (!moon && !sun && radius > 6.5) return [];
+  return [{x,y,moon,sun,radius}];
+}));
+const ramp = t => { const u = clampUnit(t); return u*u*(3-2*u); };
 
 export function createGlassThemeToggle(target, config = {}) {
   const doc = target.ownerDocument;
@@ -208,7 +198,7 @@ export function createGlassThemeToggle(target, config = {}) {
   toggle.innerHTML = `<span class="theme-track" aria-hidden="true"></span>`
     + `<span class="theme-thumb" aria-hidden="true"><span class="theme-glow"></span>`
     + `<svg class="theme-icon" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">`
-    + '<rect/>'.repeat(pixelCount) + '</svg></span>';
+    + grid.map(({x,y}) => '<rect x="'+(x+.055)+'" y="'+(y+.055)+'" width=".89" height=".89"/>').join('') + '</svg></span>';
   const thumb = toggle.querySelector('.theme-thumb');
   const glow = toggle.querySelector('.theme-glow');
   const dots = [...toggle.querySelectorAll('.theme-icon rect')];
@@ -263,22 +253,28 @@ export function createGlassThemeToggle(target, config = {}) {
     const rgb = start.map((value, i) => Math.round(mix(value, end[i], blend)));
     glowColor = rgb.map(value => value / 255);
     toggle.style.setProperty('--glow-color', `rgb(${rgb.join(' ')} / .95)`);
-    const ink = [255, 243, 226].map((value, i) => Math.round(mix(value, [61, 53, 39][i], p)));
-    toggle.style.setProperty('--icon-color', `rgb(${ink.join(' ')})`);
-    toggle.style.setProperty('--icon-halo', `rgb(255 225 190 / ${mix(.74, .12, p)})`);
-    pixelPairs.forEach(({ from, to, delay }, i) => {
-      const t = clampUnit((p - delay) / .70);
-      const eased = t * t * (3 - 2 * t);
-      const swirl = Math.sin(t * Math.PI) * .84;
-      const x = mix(from.x, to.x, eased) - 10;
-      const y = mix(from.y, to.y, eased) - 10;
-      const size = mix(.89, .54, Math.sin(t * Math.PI));
-      const dot = dots[i];
-      dot.setAttribute('x', (10 + x * Math.cos(swirl) - y * Math.sin(swirl) - size / 2).toFixed(2));
-      dot.setAttribute('y', (10 + x * Math.sin(swirl) + y * Math.cos(swirl) - size / 2).toFixed(2));
-      dot.setAttribute('width', size.toFixed(2));
-      dot.setAttribute('height', size.toFixed(2));
-      dot.setAttribute('opacity', mix(from.opacity, to.opacity, eased).toFixed(2));
+    const n = 1-p;
+    const dusk = 4*n*p;
+    toggle.style.setProperty('--gtt-dusk', (dusk*dusk*73).toFixed(2)+'%');
+    // Warm illumination moves across the glyph. The dark keyline keeps the
+    // sun readable as the glass goes from pale ivory to twilight blue.
+    const rim = ramp(n/.17) * (1-ramp((n-.36)/.18));
+    toggle.style.setProperty('--icon-shadow', 'rgb(21 18 43 / '+rim+')');
+    toggle.style.setProperty('--icon-halo', 'rgb(255 218 156 / '+mix(.68,.08,p)+')');
+    const ink = [255, 243, 226].map((value,i) => Math.round(mix([255,199,89][i],value,ramp((n-.24)/.35))));
+    toggle.style.setProperty('--icon-color', 'rgb('+ink.join(' ')+')');
+    const emerge = ramp(n/.44);
+    const finish = ramp((n-.53)/.47);
+    const shadowX = 20.5 - 7.5*ramp((n-.18)/.68);
+    grid.forEach(({x,y,moon,sun,radius},i) => {
+      const disk = ramp((6.62-radius)*1.45);
+      const light = ramp((Math.hypot(x-shadowX,y-6.75)-5.72)*.85);
+      const rays = sun * (1-ramp((n-.07)/.30));
+      const phase = Math.max(rays, mix(sun,disk,emerge)*light);
+      const lightFront = ramp((n-.17-.014*(x-5)+.005*(y-10))/.058);
+      const rgb = ink.map((v,j)=>Math.round(mix([61,53,39][j],v,lightFront)));
+      dots[i].style.fill = 'rgb('+rgb.join(' ')+')';
+      dots[i].setAttribute('opacity',mix(phase,moon,finish).toFixed(3));
     });
   }
   function anchorSweep() {

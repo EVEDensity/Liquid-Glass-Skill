@@ -86,7 +86,7 @@ $liquid-glass-ui を使ってカレンダーの前月ボタンをガラス風に
 
 デザインが未選択の場合、skill は先に確認します。受け渡しと描画の制約については [SKILL.md](SKILL.md) と [統合ガイド](references/integration.md) を参照してください。
 
-[9 種類の昼夜の比較画像とアニメーション](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
+[3×3 の切り替え動画を見る（32 秒）](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4) · [9 種類の昼夜の比較画像とアニメーション](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
 
 ![各スイッチの左側が昼、右側が夜](demo/previews/overview.jpg)
 

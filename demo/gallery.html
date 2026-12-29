@@ -16,7 +16,8 @@
     .top { color:#acb1be; font-size:14px; }
     .brand { display:flex; gap:12px; align-items:center; color:#dfdfdc; font:600 14px/1.4 "Segoe UI",sans-serif; letter-spacing:.18em; }
     .brand svg { width:31px; height:31px; }
-    .tools { gap:20px; }
+    .tools { gap:10px 20px; flex-wrap:wrap; }
+    .tools .watch { color:#f6ce8d; }
     header { margin:24px 0 29px; flex-wrap:wrap; align-items:baseline; }
     h1 { font-size:clamp(32px,3.1vw,54px); line-height:1.26; margin:0; font-weight:600; letter-spacing:.045em; }
     .legend { font-size:15px; color:#c9cbd0; gap:24px; }
@@ -59,7 +60,11 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f6c979"/><path d="M16 2a14 14 0 0 1 0 28Q28 16 16 2" fill="#a6bffc"/><path d="M16 2Q27 16 16 30" fill="none" stroke="#101216" stroke-width="2"/></svg>
       LIQUID GLASS
     </div>
-    <nav class="tools"><a href="./">打开编辑器</a><a href="previews/overview.jpg" download="liquid-glass.jpg">保存总览图 ↓</a></nav>
+    <nav class="tools">
+      <a class="watch" href="https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4">▶ 九宫格演示 · 32 秒</a>
+      <a href="./">打开编辑器</a>
+      <a href="previews/overview.jpg" download="liquid-glass.jpg">保存总览图 ↓</a>
+    </nav>
   </div>
   <header>
     <h1>日夜切换</h1>

@@ -93,12 +93,13 @@ vec3 blossom(vec2 p,vec3 water,float night,float aa) {
     float r=length(p);
     if (r>1.05) return water;
     float a=atan(p.y,p.x+.0001);
+    float phase=4.*night*(1.-night);
     float spin=.34*night;
     vec3 c=water*.74+vec3(31.,16.,32.)+vec3(97.,146.,167.)*pow(sat(r),7.)*.55;
     float open=mix(.87,1.,night);
     c=whorl(c,p,11.,.965*open,.196,.31+spin,0.,night,aa);
-    c=whorl(c,p,9.,.783*open,.181,.65+spin,1.,night,aa);
-    c=whorl(c,p,8.,.58*open,.155,-.52+spin,1.6,night,aa);
+    c=whorl(c,p,9.,.783*open,.181,.65+spin-.072*phase,1.,night-.061*phase,aa);
+    c=whorl(c,p,8.,.58*open,.155,-.52+spin-.13*phase,1.6,night-.118*phase,aa);
     c=whorl(c,p,7.,.41*open,.113,.64+spin,1.2,night,aa);
     // Two rings of slender gold stamens around a warm, luminous seed head.
     float threads=.184+.067*pow(.5+.5*cos(22.*a+sin(7.*a)),2.)+.023*sin(9.*a);
@@ -123,6 +124,9 @@ vec3 landscape(vec2 p,float travel,float aa) {
     vec3 pond=mix(vec3(8.,15.,55.),vec3(19.,94.,143.),depth);
     pond+=vec3(59.,19.,94.)*bell(length(w-vec2(-1.,-.67))/.91);
     vec3 water=mix(day,pond,night);
+    water+=vec3(-24.,-8.,15.)*4.*night*(1.-night);
+    float wake=length(vec2(q.x*1.08,q.y))-.98-.85*travel;
+    water+=vec3(114.,224.,231.)*bell(wake/(.012+aa*.45))*night*(1.-night);
     water+=vec3(80.,103.,101.)*(.19*bell((streak-.51)/.084)+.16*bell((streak-.52)/.021));
     float r=length(q);
     float wave=r-.14*sin(pi*travel)+.013*sin(13.*p.x+streak*7.);
@@ -191,6 +195,7 @@ vec3 highlands(vec2 p,float night,float travel,float aa) {
     sky+=(starsAt(p,2.46)+starsAt(p+4.71,1.85))*.86;
     sky+=vec3(240.,247.,255.)*(glint(p-vec2(-1.94,.64),.16)+glint(p-vec2(-.58,.87),.12));
     vec3 c=mix(sunset,sky,night);
+    c+=vec3(-29.,-27.,9.)*4.*night*(1.-night)*alt;
     float farRidge=.1+.12*sin(x*3.4+4.)+ridge(x*3.1,22.1);
     vec3 farColor=mix(vec3(197.,118.,131.),vec3(54.,74.,126.),night);
     c=mix(c,farColor+18.*haze,fillEdge(y-farRidge,aa));
@@ -236,20 +241,24 @@ vec3 landscape(vec2 p,float travel,float aa) {
     // A solar disk cools to a sliver of moonlight inside the clear globe.
     vec2 u=q-vec2(0.,.115);
     float rad=length(u);
-    float moonEdge=length(u-vec2(.295,.205)*night)-.552;
-    float lit=fillEdge(rad-.566,aa)*(1.-night*fillEdge(moonEdge,aa));
+    // Sweep one occluder in from outside the disk. At half travel the
+    // crescent has a defined silhouette, with no double-exposed sun.
+    float cut=smoothstep(.13,.71,travel);
+    float moonEdge=length(u-vec2(.295,.205)*mix(3.35,1.,cut))-.552;
+    float lit=fillEdge(rad-.566,aa)*smoothstep(-aa,aa,moonEdge);
     vec3 gold=vec3(255.,166.,64.), blue=vec3(115.,219.,251.);
     vec3 light=mix(gold,blue,night);
     c+=light*exp(-1.72*rad*rad)*.30;
     vec3 lens=c*(1.-.24*night)+vec3(4.,8.,14.);
-    lens+=light*(.26*bell(rad/.9)+.42*bell((rad-.566)/.054))*(1.-night*fillEdge(moonEdge,aa));
+    lens*=1.-.39*fillEdge(rad-.6,aa)*fillEdge(moonEdge,aa)*sin(pi*night);
+    lens+=light*(.26*bell(rad/.9)+.42*bell((rad-.566)/.054))*smoothstep(-.025,.025,moonEdge);
     vec3 star=mix(vec3(255.,226.,137.),vec3(217.,248.,255.),night);
     star+=vec3(31.,34.,81.)*sat(.54+1.25*u.y);
     lens=mix(lens,star,lit);
-    lens+=vec3(237.,245.,255.)*night*(glint(u-vec2(.19,.06),.27)+glint(u-vec2(.38,.38),.137));
+    lens+=vec3(237.,245.,255.)*smoothstep(.66,.94,travel)*(glint(u-vec2(.19,.06),.27)+glint(u-vec2(.38,.38),.137));
     float a=atan(u.y,u.x+.001);
     float spokes=pow(.5+.5*cos(24.*a+travel),38.);
-    lens+=vec3(155.,116.,71.)*spokes*bell((rad-.725)/(.087+.041*cos(12.*a)))*(1.-night);
+    lens+=vec3(155.,116.,71.)*spokes*bell((rad-.725)/(.087+.041*cos(12.*a)))*(1.-smoothstep(.02,.46,travel));
     return jewel(c,lens,q,aa,mix(vec3(255.,208.,145.),vec3(124.,240.,253.),night));
 }
 `;
@@ -337,7 +346,14 @@ vec3 landscape(vec2 p,float travel,float aa){
     vec3 sun=mix(vec3(255.,122.,72.),vec3(255.,239.,163.),sat(.43+.54*q.y+.14*rock));
     vec3 moon=mix(vec3(126.,150.,212.),vec3(235.,230.,252.),sat(.44+.50*rock-.21*q.x+.16*q.y));
     float haze=bell((q.y+.36+f*.22)/.038)+.4*bell((q.y+.11+f*.21)/.045);
-    vec3 face=mix(sun,moon,night)+vec3(60.,39.,40.)*haze;
+    float twilight=4.*night*(1.-night);
+    vec3 rose=mix(vec3(255.,86.,67.),vec3(255.,216.,189.),sat(.48+.57*q.y+.26*rock));
+    vec3 face=mix(mix(sun,moon,night),rose,twilight*.86)+vec3(60.,39.,40.)*haze;
+    face+=vec3(64.,26.,19.)*twilight*bell((r-.766)/.018);
+    // Keep the foreground pagoda in silhouette as the luminous disk passes.
+    float silhouette=fillEdge(min(ink,p.y-ground),aa);
+    vec3 lantern=mix(vec3(84.,29.,57.),vec3(36.,20.,57.),night)+vec3(224.,127.,40.)*windows;
+    face=mix(face,lantern,.86*silhouette*twilight*twilight);
     face+=vec3(255.,244.,197.)*glint(q-vec2(-.48,.51),.23)*night;
     face=mix(face,c*.59+tint*.37,smoothstep(.78-aa,.78+aa,r));
     c=jewel(c,face,q,aa,tint);
@@ -375,7 +391,10 @@ vec3 wing(vec3 c,vec2 p,float night,float aa,bool upper){
     vec3 morpho=mix(vec3(34.,25.,146.),vec3(35.,222.,251.),gleam);
     morpho+=vec3(44.,45.,75.)*bell((u-.6)/.18);
     vec3 ink=mix(vec3(48.,22.,27.),vec3(8.,9.,46.),night);
-    vec3 hue=mix(amber,morpho,night)+vec3(32.,57.,15.)*sin(pi*night);
+    // The iridescent band moves from the hinge to the outer wing margin.
+    float wave=smoothstep(-.32,.32,1.64*night-.32-u);
+    vec3 violet=mix(vec3(105.,25.,146.),vec3(244.,155.,250.),gleam);
+    vec3 hue=mix(mix(amber,morpho,wave),violet,4.*wave*(1.-wave));
     hue=mix(hue,ink,.8*line);
     hue=mix(hue,ink,smoothstep(-.098,-.045,border));
     hue+=vec3(251.,238.,213.)*bell((border+.044)/(.012+aa*.28))*smoothstep(.56,.89,sin(angle*53.+u*18.));
@@ -404,13 +423,15 @@ vec3 landscape(vec2 p,float travel,float aa){
         float leaf=abs(b.x-.3*sin(11.*k)*u*u)-.057*sin(pi*sat(u));
         c=mix(c,mix(vec3(38.,78.,23.),vec3(7.,14.,43.),night),.69*fillEdge(max(leaf,u-1.),aa+.013));
     }
+    float change=4.*night*(1.-night);
+    c+=vec3(-20.,-27.,38.)*change;
     float path=p.y-.28*sin(p.x*2.+.53*travel);
-    vec3 trail=mix(vec3(255.,208.,84.),vec3(71.,208.,255.),night);
+    vec3 trail=mix(mix(vec3(255.,208.,84.),vec3(71.,208.,255.),night),vec3(246.,163.,255.),change*.87);
     c+=trail*(.62*bell(path/(.008+.41*aa))+.23*bell((path+.11)/.014)+.14*bell(path/.17));
     c+=starsAt(p+travel*.16,2.82)*vec3(1.,.93,.65);
     c+=trail*(glint(p-vec2(.61,.63),.24)+glint(p-vec2(-.86,-.34),.17)+glint(p-vec2(-1.53,.43),.18));
     vec2 b=turn(.22-.44*travel)*q;
-    b.x=abs(b.x)/(1.-.34*pow(max(0.,sin(pi*travel)),2.));
+    b.x=abs(b.x)/(1.-.23*change*change);
     vec3 face=.47*c+trail*.27;
     face=wing(face,b,night,aa,false);
     face=wing(face,b,night,aa,true);
@@ -429,7 +450,7 @@ export const jelly = optics + `
 vec3 medusa(vec3 c,vec2 p,float night,float motion,float aa){
     float pulse=sin(pi*motion);
     p.y-=.085*pulse;
-    p.x*=1.+.17*pulse;
+    p.x*=1.+.118*pulse;
     vec3 glow=mix(vec3(255.,153.,106.),vec3(99.,202.,255.),night);
     vec3 pink=mix(vec3(255.,70.,99.),vec3(135.,55.,244.),night);
     float d=.27-p.y;
@@ -455,14 +476,15 @@ vec3 medusa(vec3 c,vec2 p,float night,float motion,float aa){
     float z=sqrt(max(0.,1.-dot(t,t)));
     float rib=sin(12.*atan(t.x,z+.001)+.45*sin(p.y*9.));
     vec3 bellTint=mix(pink,glow,sat(.33+.49*t.y+.22*z));
+    bellTint=mix(bellTint,vec3(182.,74.,248.)+vec3(28.,45.,6.)*t.y,.68*pulse);
     vec3 dome=mix(c,bellTint,.59+.33*z);
     dome+=glow*(.37*bell(rib/.19)+.17*bell(rib/.56))*sat(z+.2);
-    dome+=vec3(107.,116.,143.)*bell(length((t-vec2(-.38,.64))*vec2(.85,1.32))/.235);
+    dome+=vec3(107.,116.,143.)*(1.-.53*pulse)*bell(length((t-vec2(-.38,.64))*vec2(.85,1.32))/.235);
     dome+=vec3(87.,70.,56.)*bell((r-.89)/.033);
     dome+=pink*(.63*bell((p.y-.25)/.105)+.39*bell((p.y-lace)/.036));
     float spots=cloudNoise(t*21.);
     dome+=vec3(152.,164.,172.)*smoothstep(.76,.93,spots);
-    c=mix(c,dome,fillEdge(bellEdge,aa));
+    c=mix(c,dome*(1.-.126*pulse),fillEdge(bellEdge,aa));
     c+=glow*(.57*bell(bellEdge/(.014+aa*.54))+.24*bell(bellEdge/.069));
     c+=vec3(141.,181.,202.)*glint(p-vec2(-.321,.637),.118);
     return c;
@@ -475,6 +497,8 @@ vec3 landscape(vec2 p,float travel,float aa){
     float rays=cloudNoise(vec2(6.*u-.4*travel,4.6))+.5*cloudNoise(vec2(16.*u,5.4));
     vec3 c=mix(mix(vec3(13.,89.,156.),vec3(58.,221.,217.),h),
          mix(vec3(16.,7.,62.),vec3(22.,71.,139.),h),night);
+    float twilight=4.*night*(1.-night);
+    c+=vec3(-11.,-18.,19.)*twilight;
     c+=vec3(79.,102.,98.)*rays*h*h*(1.-.67*night);
     float seabed=-.91+.115*sin(3.8*p.x)+.17*(vapor(p*3.)-.5);
     c=mix(c,vec3(6.,37.,83.)+vec3(8.,-23.,-25.)*night,.71*fillEdge(p.y-seabed,aa));
@@ -522,7 +546,7 @@ vec3 landscape(vec2 p,float travel,float aa){
     }
     c+=starsAt(p-vec2(0.,travel*.24),2.4)*(.3+.6*night);
     c+=vec3(113.,192.,231.)*glint(p-vec2(-.6,.62),.23);
-    vec3 face=medusa(.61*c+vec3(9.,15.,26.),q,night,travel,aa);
+    vec3 face=medusa((.61-.27*twilight)*c+vec3(9.,15.,26.),q,night,travel,aa);
     return jewel(c,face,q,aa,mix(vec3(255.,217.,196.),vec3(99.,221.,255.),night));
 }
 `;
@@ -548,6 +572,7 @@ vec3 landscape(vec2 p,float travel,float aa){
         vec2 m=p-vec2(1.61-k*2.62-.28*travel,.33+.09*k-.43*travel);
         float d=length(m)-.245+.095*k;
         vec3 rock=mix(vec3(255.,236.,162.),vec3(146.,217.,255.),night);
+        rock+=vec3(21.,-33.,14.)*4.*night*(1.-night);
         float l=sat(.51+1.44*(m.y-m.x));
         c=mix(c,mix(c*.43,rock,l),fillEdge(d,aa));
         c+=rock*(.36*bell(d/.014)+.16*bell(d/.12));
@@ -561,6 +586,10 @@ vec3 landscape(vec2 p,float travel,float aa){
     float pattern=sat(.5+.53*bands+.73*(swirl-.5)+.11*h);
     vec3 rock=mix(mix(vec3(196.,57.,26.),vec3(255.,232.,158.),pattern),
                   mix(vec3(65.,28.,148.),vec3(93.,241.,251.),pattern),night);
+    float twilight=4.*night*(1.-night);
+    vec3 dusk=mix(vec3(116.,31.,114.),vec3(255.,173.,126.),pattern);
+    rock=mix(rock,dusk,twilight);
+    c+=vec3(-23.,-26.,14.)*twilight;
     float lit=sat(.42+.61*dot(n,normalize(vec3(-.34,.82,.49))));
     vec3 tint=mix(vec3(255.,170.,69.),vec3(141.,164.,255.),night);
     vec3 face=c*.53+tint*.16;

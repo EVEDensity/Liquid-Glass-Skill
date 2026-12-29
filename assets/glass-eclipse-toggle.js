@@ -258,8 +258,10 @@ vec3 lunarSky(vec2 p, vec2 q, float travel, float dusk, float aa, float edge){
     float phi=atan(toSun.y,toSun.x);
     float rays=pow(.5+.5*cos(24.*phi),18.)*smoothstep(.34,.42,rd)*(1.-smoothstep(.43,.61+.09*cos(12.*phi),rd));
     vec3 sunLight=vec3(255.,157.,63.)*exp(-rd*rd*1.69);
+    float twilight=4.*dusk*(1.-dusk);
     vec3 col = mix(sky,night,dusk);
-    float sun = 1.-smoothstep(.14,.61,travel);
+    col+=vec3(18.,-16.,14.)*twilight+vec3(39.,16.,7.)*bell((y+.44)/.31)*twilight;
+    float sun = 1.-smoothstep(.16,.54,travel);
     col+=sun*(sunLight*.32+vec3(102.,90.,62.)*rays);
     col+=sun*vec3(95.,76.,45.)*bell((rd-.393)/(.008+.56*aa));
     float disc = 1.-smoothstep(.305-aa,.305+aa,rd);
@@ -318,7 +320,10 @@ const eclipseScene = `    vec2 sun=vec2(halfRun,0.);
     if (eclipse.w > .5) {
         col = lunarSky(p,q,travel,dusk,aa,glass);
     } else {
-        col=skyColor(dusk);
+        // Warm penumbra beside the sun, cool scattered light on the far side.
+        float twilight=4.*dusk*(1.-dusk);
+        col=skyColor(dusk)+mix(vec3(-32.,-25.,13.),vec3(48.,5.,-25.),smoothstep(-1.,1.5,p.x))*twilight;
+        col+=starsAt(p,1.35)*.34*twilight*(1.-smoothstep(-1.8,.54,p.x));
         // Long penumbra cast by the moon across the porcelain.
         float beam=(1.-smoothstep(-.5,1.8,q.x))*bell(q.y/(1.01+.155*max(0.,-q.x)));
         col-=vec3(9.5,6.8,2.)*beam*day;
@@ -373,6 +378,10 @@ const eclipseScene = `    vec2 sun=vec2(halfRun,0.);
     if(md<aa*1.2){
         vec3 surface=lunar(q,travel,dusk,stars,lift,aa);
         col=mix(col,surface,1.-smoothstep(-aa*.82,aa*.82,md));
+        if(eclipse.w<.5){
+            float limb=bell((md+.008)/(.013+.65*aa))+.28*bell(md/.075);
+            col+=vec3(227.,151.,74.)*limb*smoothstep(.12,.86,q.x)*sin(pi*travel)*.82;
+        }
     }
     // The thin photosphere has a shorter falloff on the lunar side.
     if(eclipse.w>.5) {

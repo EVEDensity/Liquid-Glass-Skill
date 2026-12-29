@@ -1263,6 +1263,12 @@ try {
   assert.equal(await themeToggle.getAttribute('aria-checked'), 'true');
   assert.equal(await themeToggle.evaluate(toggle => getComputedStyle(toggle).getPropertyValue('--glow-color').trim()), 'rgb(255 212 219 / .95)');
   assert.deepEqual(await page.evaluate(() => window.glassDemo.bases.theme.glow), [1, 212 / 255, 219 / 255]);
+  const halfway = await themeToggle.locator('.theme-icon rect').evaluateAll(dots => {
+    const solid = dots.filter(dot => Number(dot.getAttribute('opacity')) > .85);
+    return { count:solid.length, aligned:solid.every(dot => dot.getAttribute('width') === '.89') };
+  });
+  assert.ok(halfway.aligned && halfway.count >= 40, 'A solid pixel silhouette should survive the half-drag');
+  record('Pixel eclipse retains a legible, aligned disk at mid-travel');
   assert.ok(Math.abs(await page.evaluate(() => parseFloat(document.documentElement.style.getPropertyValue('--glass-night'))) - 50) < 1);
   await page.mouse.up();
   assert.equal(await themeToggle.getAttribute('aria-checked'), 'false');

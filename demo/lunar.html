@@ -35,7 +35,7 @@
       --gtt-inset: calc(5 * var(--u)); --gtt-thumb: calc(74 * var(--u)); --gtt-radius: calc(21 * var(--u));
     }
     main .glass-theme-toggle .theme-icon { width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
-    main .glass-theme-toggle .theme-glow { inset: calc(-5 * var(--u)); border-width: calc(5 * var(--u)); }
+    main .glass-theme-toggle .theme-glow { --rim: calc(5 * var(--u)); }
     main::before {
       content: ""; position: absolute; inset: 12% 4% -5%; border-radius: 999px;
       background: #040b27; filter: blur(40px); opacity: .63;

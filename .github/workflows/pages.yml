@@ -3,7 +3,7 @@ name: Deploy demo to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['demo/**', 'assets/**', 'LICENSE', '.github/workflows/pages.yml']
+    paths: ['demo/**', 'assets/**', 'docs/media/nine-switches.mp4', 'LICENSE', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
             demo/index.html demo/lunar.html demo/gallery.html demo/previews demo/demo.css demo/demo.js demo/button-editor.js \
             demo/glass-menu.js demo/icon-picker.js demo/language.js demo/lucide-catalog.json \
             demo/merge-outline.js demo/outline-editor.js demo/replica.js demo/shape-picker.js \
-            demo/theme-toggle.js \
+            demo/theme-toggle.js docs/media/nine-switches.mp4 \
             | tar -x -C pages
           cat > pages/index.html <<'EOF'
           <!doctype html>

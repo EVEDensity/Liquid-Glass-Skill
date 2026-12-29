@@ -94,7 +94,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
 
 在 Claude Code 中用 `/liquid-glass-ui` 开头。已指定这款内置样式时可直接接入。普通网页可使用 CSS 版的滑动、光带和像素图标过渡。要复现演示里的端点挤压、折射和圆形玻璃交融，使用能提供背景像素的 WebGL2 场景。[明暗主题开关接入指南](references/integration.md#glass-theme-toggle)
 
-[打开九款日夜对照图，点击图片体验动画](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
+[播放 3×3 日夜切换视频 · 32 秒](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4) · [打开九款日夜对照图，点击图片体验动画](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
 
 ![九款日夜开关，每组左侧为白天，右侧为夜晚](demo/previews/overview.jpg)
 

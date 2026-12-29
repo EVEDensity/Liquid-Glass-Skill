@@ -86,7 +86,7 @@ Use $liquid-glass-ui to restyle the previous-month button. Open the editor so I 
 
 The skill asks for a design when none has been selected. See [SKILL.md](SKILL.md) and the [integration guide](references/integration.md) for the handoff and rendering constraints.
 
-[Compare all nine switches and try the animations](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
+[Watch the 32-second 3×3 film](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4) · [Compare all nine switches and try the animations](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
 
 ![Nine theme switches with day on the left and night on the right](demo/previews/overview.jpg)
 

@@ -8,6 +8,7 @@ test-results/
 *.har
 *.mp4
 !/docs/media/liquid-glass-ui-demo.mp4
+!/docs/media/nine-switches.mp4
 *.log
 .env
 .env.*
