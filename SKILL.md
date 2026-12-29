@@ -1,6 +1,6 @@
 ---
 name: liquid-glass-ui
-description: Implement, restyle, or debug interactive liquid glass in web interfaces. Use for refractive buttons, switches, sliders, segmented controls, theme toggles, toolbars, and floating surfaces with press, drag, or merge behavior. Choose CSS glass for arbitrary page content or WebGL2 refraction for a backdrop the app can supply as pixels.
+description: Implement, restyle, or debug interactive liquid glass in web interfaces. Use for refractive buttons, switches, sliders, segmented controls, Pixel or Eclipse day/night toggles (日食昼夜切换), toolbars, and floating surfaces with press, drag, or merge behavior. Choose CSS glass for arbitrary page content or WebGL2 refraction for a backdrop the app can supply as pixels.
 license: MIT
 ---
 
@@ -10,13 +10,15 @@ Apply glass only to the named buttons or controls. Preserve the host background,
 
 ## Confirm the button design
 
-When the user names the demo's moon/sun theme toggle, use that built-in design directly. For example, ask Codex: `Use $liquid-glass-ui to restyle my existing light/dark toggle with the demo’s pixel moon and sun. Keep my app’s theme state and persistence.` In Claude Code, start the same request with `/liquid-glass-ui`.
+For a day/night switch, offer **Pixel** (morphing moon/sun icons) and **Eclipse** (a moon rolling over the sun) under **Background → Switch style**. Use the named design directly, including requests for 日食 or 月球遮住太阳. Keep the host's current theme and persistence. The style chooser belongs to the editor. Only add a chooser to the host if requested.
 
 Use a design the user has already selected or pasted. Otherwise, open the demo at `http://localhost:58423/demo/` and ask the user to choose a control and click **Copy for AI**. Start `node scripts/serve.mjs` from the skill directory if needed. Before asking for the selection, read the baseline `copiedAt` from `GET http://localhost:58423/api/glass-handoff`. Use a newer handoff or the clipboard payload the user provides. Wait for the choice before editing the target.
 
 Pass the returned configuration directly to the matching runtime. Version 2 uses `createLiquidGlassButton` from `assets/glass-button.js`. Version 3 uses `mountLiquidGlassReplica` from `demo/replica.js` for moving controls or group selections. Use the revision specified in a clipboard handoff. Use the existing page's readable source and preserve the crop, layout, and original actions. See the [handoff integration recipes](references/integration.md#integrate-a-copied-design). When the host pixels cannot be read, explain the available fallback and confirm it before editing the target.
 
 ## Choose the rendering path
+
+- **Eclipse day/night switch** uses `createGlassEclipseToggle` from `assets/glass-eclipse-toggle.js` with `assets/eclipse-luna.png` next to it. Keep the single 800 ms slide and local lighting. See the [Eclipse recipe](references/integration.md#eclipse-theme-toggle).
 
 - **Moon/sun theme toggle** uses `createGlassThemeToggle` from `assets/glass-theme-toggle.js`. Bind it to the host's current theme and existing persistence. Its CSS mode supports ordinary page backgrounds. To reproduce the demo's optical squeeze and fusion with a neighboring glass lens, reuse `demo/theme-toggle.js` and `assets/liquid-glass-renderer.js` with a readable backdrop, following the [theme toggle recipe](references/integration.md#glass-theme-toggle).
 - **Dark backdrop adjustment** is available under **Background → Preview theme → Dark** in the demo. If the user wants the same adjustment in a host WebGL scene, pass the chosen opacity (0–1) to `scene.setBackdropDim(opacity)`. Apply it only when the user requests backdrop dimming.

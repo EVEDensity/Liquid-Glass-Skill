@@ -86,6 +86,8 @@ Use $liquid-glass-ui to restyle the previous-month button. Open the editor so I 
 
 The skill asks for a design when none has been selected. See [SKILL.md](SKILL.md) and the [integration guide](references/integration.md) for the handoff and rendering constraints.
 
+Under **Background → Switch style**, choose **Pixel** or **Eclipse** without changing the current theme. Eclipse rolls the moon over the sun in one 800 ms slide. Ask `Use $liquid-glass-ui to apply the Eclipse design to my theme switch and keep my existing theme settings.` See the [Eclipse integration guide](references/integration.md#eclipse-theme-toggle).
+
 ## Try the editor
 
 From the cloned skill directory, run the local server and open [localhost:58423/demo/](http://localhost:58423/demo/). Node.js is required.

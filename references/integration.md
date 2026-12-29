@@ -191,6 +191,28 @@ For the demo optics, reuse `mountThemeToggle` in `demo/theme-toggle.js` and its 
 
 Use the host's decoded image, video, or canvas as the sampled backdrop. Set it with `scene.setSource(source)`. For backdrop dimming, use `scene.setBackdropDim(opacity)` before rendering, where 0 leaves the source unchanged and 1 applies the full dark overlay. The same adjustment is visible through the lens without uploading a new texture. To follow the toggle during motion, multiply the chosen dark opacity by `1 - controller.progress`, where `controller` is returned by `mountThemeToggle`. The demo exposes the chosen opacity under **Background → Preview theme → Dark**. Give the bare toggle opaque track and thumb styles when WebGL is unavailable, or mount the standalone CSS version.
 
+## Eclipse theme toggle
+
+Choose **Background → Switch style → Eclipse**. The editor remembers the style separately from the light/dark choice. Pixel remains the default. To use the Eclipse design, copy `assets/glass-eclipse-toggle.js` and `assets/eclipse-luna.png` together. Give it an empty mount in place of the old switch.
+
+```js
+import { createGlassEclipseToggle } from './glass/glass-eclipse-toggle.js';
+
+const toggle = createGlassEclipseToggle(document.querySelector('#theme-slot'), {
+  theme: document.documentElement.dataset.theme ?? 'light',
+  ariaLabel: 'Dark mode',
+  persist: false
+});
+toggle.addEventListener('glassthemechange', ({ detail }) => {
+  // Call the host's existing theme setter here if it also saves preferences.
+  document.documentElement.style.colorScheme = detail.theme;
+});
+```
+
+The native button sets `data-theme` on `scope` (default `document.documentElement`). Use `toggle.setGlassTheme('dark')` to synchronize external changes and `toggle.destroy()` on unmount. Omit `theme` and `persist` to use the shared `liquid-glass-theme` storage key. Override `--eclipse-width` to resize the control from its default 192 × 84 px.
+
+The moon travels right to night and left to day. A tap takes 800 ms. A drag previews the position and commits at 40% of the travel. Optional `onProgress(p)` follows the moon continuously from 0 (day) to 1 (night). Only use it for lighting or animation. Persist the committed theme from `glassthemechange`. The WebGL2 lens samples its own sun, moon and stars inside the switch. It leaves the host backdrop untouched and does not merge with nearby shapes. An opaque CSS face handles missing WebGL2 or texture data, forced colors and reduced transparency.
+
 ## Dynamic sources
 
 For a playing video or a canvas that changes, upload the current frame before drawing:

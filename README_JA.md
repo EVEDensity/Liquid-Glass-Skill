@@ -86,6 +86,8 @@ $liquid-glass-ui を使ってカレンダーの前月ボタンをガラス風に
 
 デザインが未選択の場合、skill は先に確認します。受け渡しと描画の制約については [SKILL.md](SKILL.md) と [統合ガイド](references/integration.md) を参照してください。
 
+**Background → Switch style** で **Pixel** と **Eclipse** を選べます。現在のテーマは維持されます。Eclipse では、月が 0.8 秒で滑らかに移動して太陽を覆います。[日食スイッチの組み込み方](references/integration.md#eclipse-theme-toggle)
+
 ## エディターを試す
 
 クローンした skill ディレクトリでローカルサーバーを起動し、[localhost:58423/demo/](http://localhost:58423/demo/) を開きます。Node.js が必要です。

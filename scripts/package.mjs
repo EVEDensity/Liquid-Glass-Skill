@@ -10,6 +10,7 @@ const include = [
   'LICENSE', 'README.md', 'README_CN.md', 'README_JA.md', 'SKILL.md', 'THIRD_PARTY_NOTICES.md',
   'agents/openai.yaml',
   'assets/LICENSE-lucide', 'assets/glass-grid.svg',
+  'assets/glass-eclipse-toggle.js', 'assets/eclipse-luna.png',
   'assets/glass-button.js', 'assets/glass-motion.js', 'assets/glass-theme-toggle.js',
   'assets/liquid-glass-renderer.js', 'assets/liquid-glass.css', 'assets/liquid-glass.js',
   'assets/mount-liquid-glass.js',

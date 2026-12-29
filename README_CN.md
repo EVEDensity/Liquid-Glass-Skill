@@ -94,6 +94,12 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
 
 在 Claude Code 中用 `/liquid-glass-ui` 开头。已指定这款内置样式时可直接接入。普通网页可使用 CSS 版的滑动、光带和像素图标过渡。要复现演示里的端点挤压、折射和圆形玻璃交融，使用能提供背景像素的 WebGL2 场景。[明暗主题开关接入指南](references/integration.md#glass-theme-toggle)
 
+在 **预览背景 → 主题开关样式** 中可选 **像素** 或 **日食**。日食款让月球在 0.8 秒内滑到另一端并遮住太阳，切回时露出太阳。换款式会保留当前的明暗状态。[日食开关接入指南](references/integration.md#eclipse-theme-toggle)
+
+```text
+用 $liquid-glass-ui 把现有的昼夜开关换成日食款，保留网站的主题状态和保存方式。
+```
+
 ## 体验编辑器
 
 在克隆后的 skill 目录中启动本地服务，并打开 [localhost:58423/demo/](http://localhost:58423/demo/)。需要安装 Node.js。

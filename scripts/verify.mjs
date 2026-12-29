@@ -1284,6 +1284,59 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
   record('Theme choice persists across reload and returns to light');
 
+  // Eclipse uses the same host state as Pixel, with independent optics and direct travel.
+  await page.locator('[data-theme-design="eclipse"]').click();
+  const eclipse = page.locator('.glass-eclipse-toggle');
+  await page.locator('.glass-eclipse-toggle[data-renderer="webgl"]').waitFor();
+  assert.equal(await themeToggle.count(), 0);
+  assert.equal(await eclipse.getAttribute('role'), 'switch');
+  assert.equal(await eclipse.getAttribute('aria-checked'), 'false');
+  assert.deepEqual(await eclipse.evaluate(el => [el.offsetWidth, el.offsetHeight]), [192, 84]);
+  await eclipse.evaluate(toggle => {
+    window.eclipseChanges = [];
+    toggle.addEventListener('glassthemechange', e => window.eclipseChanges.push(e.detail.theme));
+  });
+  const travel = await eclipse.evaluate(async toggle => {
+    const samples = [toggle.progress];
+    toggle.click();
+    for (let i=0; i<150 && toggle.progress<1; i++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      samples.push(toggle.progress);
+    }
+    return samples;
+  });
+  assert.equal(travel[0], 0);
+  assert.equal(travel.at(-1), 1);
+  assert.ok(travel.every((value, i) => !i || value >= travel[i-1]), 'Eclipse should not reverse mid-slide');
+  assert.equal(await page.evaluate(() => window.glassDemo.theme), 'dark');
+  const boxE = await eclipse.boundingBox();
+  const dragMoon = async portion => {
+    const x = boxE.x + .78125 * boxE.width, y = boxE.y + boxE.height/2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - boxE.width*.5625*portion, y, {steps:5});
+    await page.mouse.up();
+  };
+  await dragMoon(.24);
+  await page.waitForFunction(() => document.querySelector('.glass-eclipse-toggle').progress === 1);
+  assert.equal(await eclipse.getAttribute('aria-checked'), 'true');
+  await dragMoon(.65);
+  await page.waitForFunction(() => document.querySelector('.glass-eclipse-toggle').progress === 0);
+  assert.deepEqual(await page.evaluate(() => window.eclipseChanges), ['dark','light']);
+  await eclipse.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await page.reload({waitUntil:'networkidle'});
+  await eclipse.waitFor();
+  assert.equal(await eclipse.getAttribute('aria-checked'), 'true');
+  await page.locator('[data-preview-theme="light"]').click();
+  assert.equal(await eclipse.getAttribute('aria-checked'), 'false');
+  await page.locator('[data-theme-design="pixel"]').click();
+  assert.equal(await themeToggle.count(), 1);
+  assert.equal(await eclipse.count(), 0);
+  assert.equal(await themeToggle.getAttribute('aria-checked'), 'false');
+  record('Eclipse direct travel, gesture threshold, host events, persistence and Pixel restoration');
+
   await context.close();
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const phone = await mobile.newPage();phone.on('pageerror', e => errors.push(e.message));
@@ -1295,9 +1348,17 @@ try {
   await phone.setViewportSize({ width: 320, height: 740 });
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px horizontal overflow');
   record('320px narrow viewport has no horizontal overflow');
+  await phone.locator('[data-theme-design="eclipse"]').tap();
+  await phone.locator('.glass-eclipse-toggle').tap();
+  assert.equal(await phone.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await phone.locator('.glass-eclipse-toggle').evaluate(el => el.progress), 1);
+  record('Eclipse touch at 320px with reduced motion');
   await phone.emulateMedia({ forcedColors: 'active' });
   await phone.waitForFunction(() => getComputedStyle(document.getElementById('scene')).display === 'none');
   assert.notEqual(await phone.locator('.glass').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  await phone.locator('.glass-eclipse-toggle[data-renderer="css"]').waitFor();
+  assert.ok(await phone.locator('.glass-eclipse-toggle canvas').isHidden());
   record('Forced colors hide the refractive canvas');
   await mobile.close();
   const fallback = await browser.newContext({ viewport: { width: 1100, height: 800 } });
@@ -1317,6 +1378,9 @@ try {
   await fallbackPage.locator('.glass-theme-toggle').click();
   assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await fallbackPage.evaluate(() => localStorage.removeItem('liquid-glass-theme'));
+  await fallbackPage.locator('[data-theme-design="eclipse"]').click();
+  await fallbackPage.locator('.glass-eclipse-toggle[data-renderer="css"]').click();
+  assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'light');
   record('WebGL unavailable: controls remain usable');
   await fallback.close();
   const skill=await readFile(resolve(root,'SKILL.md'),'utf8');

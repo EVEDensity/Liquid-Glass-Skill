@@ -29,7 +29,7 @@ jobs:
           mkdir pages
           git archive HEAD -- LICENSE assets/LICENSE-lucide \
             assets/glass-button.js assets/glass-motion.js assets/glass-grid.svg \
-            assets/glass-theme-toggle.js \
+            assets/glass-theme-toggle.js assets/glass-eclipse-toggle.js assets/eclipse-luna.png \
             assets/liquid-glass-renderer.js assets/mount-liquid-glass.js \
             assets/wallpapers/daisy.jpg assets/wallpapers/lake.jpg assets/wallpapers/prism.jpg \
             demo/index.html demo/demo.css demo/demo.js demo/button-editor.js \

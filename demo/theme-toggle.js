@@ -1,5 +1,22 @@
 import { createGlassThemeToggle } from '../assets/glass-theme-toggle.js';
+import { createGlassEclipseToggle } from '../assets/glass-eclipse-toggle.js';
 import { stepGlassMotion, sampleGlassMotion } from '../assets/glass-motion.js';
+
+// Eclipse has its own illuminated glass track. Keep it out of the lens merge field.
+export function mountEclipseToggle(stage, { schedule, onThemeChange, getStrings }) {
+  const toggle = createGlassEclipseToggle(stage.querySelector('#theme-tools'), {
+    theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    ariaLabel: getStrings().themeToggle,
+    onProgress: schedule,
+  });
+  toggle.addEventListener('glassthemechange', event => onThemeChange(event.detail.theme));
+  return {
+    element: toggle,
+    get progress() { return 1 - toggle.progress; },
+    setLanguage(strings) { toggle.setGlassThemeLabel(strings.themeToggle); },
+    destroy() { toggle.destroy(); },
+  };
+}
 
 /* Mounts the page-level theme toggle and describes it as a scene shape:
    a squircle thumb over a fixed track base, with the same liquid travel
@@ -53,6 +70,10 @@ export function mountThemeToggle(stage, { schedule, onThemeChange, getStrings, t
   return {
     element: toggle,
     get theme() { return toggle.theme; },
+    destroy() {
+      cancelAnimationFrame(pressFrame);
+      toggle.destroy();
+    },
     get progress() {
       const v = toggle.glowProgress;
       return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : (toggle.theme === 'dark' ? 0 : 1);

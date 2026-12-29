@@ -444,6 +444,10 @@ export function createGlassThemeToggle(target, config = {}) {
   Object.defineProperty(toggle, 'glowProgress', { get: () => glowProgressValue });
   Object.defineProperty(toggle, 'glowColor', { get: () => glowColor });
   toggle.advanceTravel = advanceTravel;
+  toggle.destroy = () => {
+    cancelAnimationFrame(glowFrame);
+    toggle.remove();
+  };
   target.append(toggle);
   return toggle;
 }

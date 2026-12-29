@@ -3,7 +3,7 @@ import { GlassScene, PRESETS, MAX_GLASS_SHAPES, normalizeGlassOutline, glassOutl
 import { mountButtonEditor } from './button-editor.js';
 import { applyGlassTypography } from '../assets/glass-button.js';
 import { createGlassMenu } from './glass-menu.js';
-import { mountThemeToggle } from './theme-toggle.js';
+import { mountThemeToggle, mountEclipseToggle } from './theme-toggle.js';
 
 const exportNode = document.querySelector('#glass-button-config');
 const exported = exportNode ? JSON.parse(exportNode.textContent) : null;
@@ -288,7 +288,7 @@ function draw() {
   const brightnessDt = Math.min(64, now - (lastBrightnessTick ?? now));
   lastBrightnessTick = now;
   const brightnessTarget = sceneProgress();
-  smoothBrightness = reduced.matches ? brightnessTarget
+  smoothBrightness = reduced.matches || !themeControl?.sceneState ? brightnessTarget
     : smoothBrightness + (brightnessTarget - smoothBrightness) * (1 - Math.exp(-brightnessDt / 120));
   if (Math.abs(smoothBrightness - brightnessTarget) < .003) smoothBrightness = brightnessTarget;
   const brightness = smoothBrightness;
@@ -397,7 +397,7 @@ function draw() {
     });
   });
   if (opaque) return;
-  if (themeControl) {
+  if (themeControl?.sceneState) {
     const themeState = themeControl.sceneState(now, box);
     bases.theme = { ...themeState.base, on: theme === 'dark' };
     shapes.push({ ...themeState.shape, surface: 'theme' });
@@ -614,7 +614,7 @@ if (!exported) {
   darkness.addEventListener('change', () => {
     try { localStorage.setItem(darknessKey, darkness.value); } catch { /* storage unavailable */ }
   });
-  themeControl = mountThemeToggle(stage, {
+  const toggleOptions = {
     schedule,
     getStrings: () => stageLabels[language],
     onThemeChange(next) {
@@ -622,6 +622,24 @@ if (!exported) {
       showTheme();
       schedule();
     },
+  };
+  const designs = [...document.querySelectorAll('[data-theme-design]')];
+  const designKey = 'liquid-glass-theme-design';
+  function useDesign(design) {
+    const eclipse = design === 'eclipse';
+    themeControl?.destroy();
+    themeControl = (eclipse ? mountEclipseToggle : mountThemeToggle)(stage, toggleOptions);
+    for (const button of designs) button.setAttribute('aria-pressed', String(button.dataset.themeDesign === design));
+    schedule();
+  }
+  let savedDesign;
+  try { savedDesign = localStorage.getItem(designKey); } catch { /* private browsing */ }
+  useDesign(savedDesign === 'eclipse' ? 'eclipse' : 'pixel');
+  for (const button of designs) button.addEventListener('click', () => {
+    const design = button.dataset.themeDesign;
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    useDesign(design);
+    try { localStorage.setItem(designKey, design); } catch { /* private browsing */ }
   });
   for (const button of themeModes) button.addEventListener('click', () => themeControl.element.setGlassTheme(button.dataset.previewTheme));
 }
