@@ -18,7 +18,9 @@ const include = [
   'demo/index.html', 'demo/lunar.html', 'demo/demo.css', 'demo/demo.js', 'demo/button-editor.js',
   'demo/glass-menu.js', 'demo/icon-picker.js', 'demo/language.js', 'demo/lucide-catalog.json',
   'demo/merge-outline.js', 'demo/outline-editor.js', 'demo/replica.js', 'demo/shape-picker.js',
-  'demo/theme-toggle.js',
+  'demo/theme-toggle.js', 'demo/gallery.html',
+  ...['pixel','solar','lunar','lily','aurora','sakura','butterfly','jelly','galaxy','overview']
+    .map(name => 'demo/previews/'+name+'.jpg'),
   'references/acceptance.md', 'references/design-system.md', 'references/integration.md',
   'references/validation.md', 'scripts/serve.mjs'
 ];

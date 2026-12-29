@@ -83,6 +83,23 @@ const styleText = `
     radial-gradient(circle,#cefbff 48%,#8dd3ff55 51%);
   box-shadow:inset 0 0 0 2px #c2f5ffcc,0 0 10px #8fc9ff;
 }
+.glass-eclipse-toggle[data-variant=sakura] { --day-sky:linear-gradient(#ffe0da,#f69493 55%,#893e67); --night-sky:linear-gradient(#231943,#9c589c 55%,#201433); --day-orb:#ff9956; --night-orb:#c9c5ff; }
+.glass-eclipse-toggle[data-variant=butterfly] { --day-sky:linear-gradient(135deg,#446226,#ffe898); --night-sky:linear-gradient(135deg,#23577a,#0c122f); --day-orb:#ff9f26; --night-orb:#21c5ff; }
+.glass-eclipse-toggle[data-variant=jelly] { --day-sky:linear-gradient(#78ede8,#10659d); --night-sky:linear-gradient(#24518b,#140e40); --day-orb:#ff8e9f; --night-orb:#a186ff; }
+.glass-eclipse-toggle[data-variant=galaxy] { --day-sky:linear-gradient(155deg,#804889,#ffb397); --night-sky:linear-gradient(155deg,#080c38,#5c2788); --day-orb:#ed8641; --night-orb:#686dff; }
+.glass-eclipse-toggle:is([data-variant=sakura],[data-variant=butterfly],[data-variant=jelly],[data-variant=galaxy]) .eclipse-face {
+  background:radial-gradient(circle at 69% 24%,#fffd 1%,transparent 2%),var(--day-sky);
+  --orb:var(--day-orb);
+}
+.glass-eclipse-toggle:is([data-variant=sakura],[data-variant=butterfly],[data-variant=jelly],[data-variant=galaxy]) .eclipse-night {
+  background:radial-gradient(circle at 22% 29%,#fffd 1%,transparent 2%),var(--night-sky);
+  --orb:var(--night-orb);
+}
+.glass-eclipse-toggle:is([data-variant=sakura],[data-variant=butterfly],[data-variant=jelly],[data-variant=galaxy]) .eclipse-face::before { display:none; }
+.glass-eclipse-toggle:is([data-variant=sakura],[data-variant=butterfly],[data-variant=jelly],[data-variant=galaxy]) .eclipse-face::after {
+  background:radial-gradient(circle at 36% 20%,#fff7e1,var(--orb) 61%,#1c153a);
+  box-shadow:inset 0 0 0 2px #fff9,0 0 12px var(--orb);
+}
 .glass-eclipse-toggle[data-renderer="webgl"] .eclipse-face { display:none; }
 @media (forced-colors:active) {
   .glass-eclipse-toggle { border:2px solid ButtonText; }
@@ -276,7 +293,7 @@ vec3 lunarSky(vec2 p, vec2 q, float travel, float dusk, float aa, float edge){
     return col;
 }
 `;
-const lens = `void main(){
+const lens = depth => `void main(){
     float unit=view.z,aa=1./unit;
     vec2 p=(gl_FragCoord.xy-.5*view.xy)/unit;
     // The round glass lip bends the illuminated track, but not the page behind it.
@@ -285,7 +302,7 @@ const lens = `void main(){
     float glass=length(side)-1.225;
     float shell=1.-smoothstep(-aa,aa,glass);
     float lip=smoothstep(-.19,-.01,glass)*shell;
-    p-=normal*.115*lip;
+    p-=normal*${depth}*lip;
     float travel=pose.x, lift=pose.y, dusk=pose.z, power=pose.w;
     float halo=eclipse.x,diamond=eclipse.y,stars=eclipse.z;
 `;
@@ -396,8 +413,8 @@ const reflection = `    // Fresnel reflection and a narrow caustic along the two
 function makeRenderer(canvas, image, variant, artwork) {
   // Compile only the selected landscape. Both use the same refractive glass lip.
   const fragment = artwork
-    ? common + artwork + lens + '    vec3 col = landscape(p,travel,aa);\n' + reflection
-    : common + astronomy + lens + eclipseScene + reflection;
+    ? common + artwork + lens(variant === 'lily' || variant === 'aurora' ? .115 : .04) + '    vec3 col = landscape(p,travel,aa);\n' + reflection
+    : common + astronomy + lens(.115) + eclipseScene + reflection;
   const gl = canvas.getContext('webgl2', { antialias:false, alpha:true, depth:false });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -469,8 +486,8 @@ export function createGlassEclipseToggle(target, config = {}) {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = 'glass-eclipse-toggle';
-  const variant = ['lunar', 'lily', 'aurora'].includes(config.variant) ? config.variant : 'solar';
-  const nature = variant === 'lily' || variant === 'aurora';
+  const nature = ['lily', 'aurora', 'sakura', 'butterfly', 'jelly', 'galaxy'].includes(config.variant);
+  const variant = nature || config.variant === 'lunar' ? config.variant : 'solar';
   button.dataset.variant = variant;
   button.setAttribute('role', 'switch');
   button.setAttribute('aria-checked', String(theme === 'dark'));

@@ -122,8 +122,23 @@ body {
 .scene-theme-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .preview-theme-options { display: flex; gap: 4px; }
 .scene-theme-styles { display: grid; gap: 7px; }
-.scene-theme-styles .preview-theme-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
-.preview-theme-options button[data-theme-design] { padding-inline: 1px; min-height: 40px; }
+.scene-theme-styles .scene-theme-header a { color: var(--panel-accent); text-underline-offset: 3px; }
+.scene-theme-styles .preview-theme-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.preview-theme-options button[data-theme-design] { padding: 4px; min-height: 40px; font-size: 12px; }
+.preview-theme-options button[data-theme-design]::before {
+  content: ""; display: block; aspect-ratio: 2 / 1; border-radius: 5px; margin-bottom: 4px;
+  background: var(--sample) left center / 200% 100% no-repeat;
+}
+html[data-theme="dark"] .preview-theme-options button[data-theme-design]::before { background-position: right center; }
+[data-theme-design="pixel"] { --sample: url("./previews/pixel.jpg"); }
+[data-theme-design="eclipse"] { --sample: url("./previews/solar.jpg"); }
+[data-theme-design="lunar"] { --sample: url("./previews/lunar.jpg"); }
+[data-theme-design="lily"] { --sample: url("./previews/lily.jpg"); }
+[data-theme-design="aurora"] { --sample: url("./previews/aurora.jpg"); }
+[data-theme-design="sakura"] { --sample: url("./previews/sakura.jpg"); }
+[data-theme-design="butterfly"] { --sample: url("./previews/butterfly.jpg"); }
+[data-theme-design="jelly"] { --sample: url("./previews/jelly.jpg"); }
+[data-theme-design="galaxy"] { --sample: url("./previews/galaxy.jpg"); }
 @media (max-width:360px) {
   .preview-theme-options button[data-theme-design] { font-size: 12px; }
 }

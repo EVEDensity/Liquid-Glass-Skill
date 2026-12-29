@@ -94,16 +94,24 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
 
 在 Claude Code 中用 `/liquid-glass-ui` 开头。已指定这款内置样式时可直接接入。普通网页可使用 CSS 版的滑动、光带和像素图标过渡。要复现演示里的端点挤压、折射和圆形玻璃交融，使用能提供背景像素的 WebGL2 场景。[明暗主题开关接入指南](references/integration.md#glass-theme-toggle)
 
-在 **预览背景 → 主题开关样式** 里选择 **像素**、**日食**、**月食**、**睡莲** 或 **极光**。换样式时保留当前的明暗状态。除像素款外，另外四款都用 0.8 秒完成一次滑动。
+[打开九款日夜对照图，点击图片体验动画](https://evedensity.github.io/Liquid-Glass-Skill/demo/gallery.html)
+
+![九款日夜开关，每组左侧为白天，右侧为夜晚](demo/previews/overview.jpg)
+
+在 **预览背景 → 主题开关样式** 里选择 **像素**、**日食**、**月食**、**睡莲**、**极光**、**樱雨**、**蝶翼**、**水母** 或 **星环**。换样式时保留当前的明暗状态。除像素款外，另外八款都用 0.8 秒完成一次滑动。
 
 - [日食](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=solar)里，月球滑过太阳，露出一圈日冕。
 - [月食](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html)里，弧形阴影扫过银白月面，露出铜红色血月和蓝紫星云。
 - [睡莲](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=lily)从碧水上的粉白花朵渐变成蓝紫色夜莲，花瓣舒展，金色花蕊亮起。
 - [极光](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=aurora)从雪山落日渐变成弯月和青紫极光，湖面倒影随之变化。
+- [樱雨](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=sakura)里，粉色花瓣从枝头飘过，月升时塔楼亮起灯火。
+- [蝶翼](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=butterfly)从金色草甸飞入夜色，琥珀色翅膀收拢后展开，泛出蓝光。
+- [水母](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=jelly)穿过珊瑚和鱼群，在深蓝海水中发出蓝紫色荧光。
+- [星环](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=galaxy)从暖金色行星渐变成银河里的蓝色行星。
 
-[日食和月食接入指南](references/integration.md#eclipse-theme-toggle) · [睡莲和极光接入指南](references/integration.md#nature-switches)
+[日食和月食接入指南](references/integration.md#eclipse-theme-toggle) · [六款自然场景接入指南](references/integration.md#nature-switches)
 
-五种样式都通过 `--glass-night` 输出从 0% 到 100% 的渐变进度，可以让[页面颜色和玻璃材质跟随开关同步变化](references/integration.md#synchronized-theme-colors)。
+九种样式都通过 `--glass-night` 输出从 0% 到 100% 的渐变进度，可以让[页面颜色和玻璃材质跟随开关同步变化](references/integration.md#synchronized-theme-colors)。
 
 ```text
 用 $liquid-glass-ui 把现有的昼夜开关换成月食款，保留网站的主题状态和保存方式。

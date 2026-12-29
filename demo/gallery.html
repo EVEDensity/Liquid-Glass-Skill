@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>日夜切换 · Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { color-scheme:dark; background:#101216; color:#f4f4ee; }
+    body { margin:0 auto; max-width:1776px; padding:clamp(23px,3.7vw,68px); font:16px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    a:hover { color:#f8cf86; }
+    a:focus-visible { outline:2px solid #9ac8ff; outline-offset:4px; }
+    header, .legend, .label, .tools, .top, .bottom, .legend span { display:flex; align-items:center; }
+    .top, header, .bottom { justify-content:space-between; gap:16px; }
+    .top { color:#acb1be; font-size:14px; }
+    .brand { display:flex; gap:12px; align-items:center; color:#dfdfdc; font:600 14px/1.4 "Segoe UI",sans-serif; letter-spacing:.18em; }
+    .brand svg { width:31px; height:31px; }
+    .tools { gap:20px; }
+    header { margin:24px 0 29px; flex-wrap:wrap; align-items:baseline; }
+    h1 { font-size:clamp(32px,3.1vw,54px); line-height:1.26; margin:0; font-weight:600; letter-spacing:.045em; }
+    .legend { font-size:15px; color:#c9cbd0; gap:24px; }
+    .legend span { gap:9px; }
+    .legend svg { width:20px; height:20px; }
+    main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:clamp(15px,1.65vw,30px); row-gap:clamp(26px,2.2vw,42px); }
+    article { min-width:0; }
+    article img { width:100%; display:block; height:auto; border-radius:13px; }
+    .preview { display:block; border-radius:13px; }
+    .preview:hover img { outline:2px solid #f8cf86; outline-offset:3px; }
+    .bottom { padding:12px 1px 0; }
+    .label { gap:12px; }
+    strong { font-size:19px; font-weight:600; letter-spacing:.07em; }
+    .en { color:#a8adbb; font-size:15px; }
+    .id { font:italic 18px Georgia,serif; color:#d2b680; font-variant-numeric:tabular-nums; }
+    .save { display:grid; place-items:center; width:36px; height:36px; color:#a9afbc; margin:-4px 0; }
+    .save svg { width:18px; height:18px; }
+    .hint { color:#a8adbb; font-size:14px; margin:36px 0 0; }
+    @media (max-width:1100px) { main { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:720px) {
+      main { grid-template-columns:1fr; }
+      .top { align-items:flex-start; flex-wrap:wrap; }
+      .brand { font-size:12px; }
+      .legend { gap:16px; font-size:14px; }
+      header { margin:20px 0; }
+      .tools { gap:15px; font-size:13px; }
+      strong { font-size:17px; }
+    }
+    @media print { .tools, .save, .hint { display:none; } }
+  </style>
+</head>
+<body>
+  <svg style="display:none" aria-hidden="true">
+    <symbol id="download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f6c979"/><path d="M16 2a14 14 0 0 1 0 28Q28 16 16 2" fill="#a6bffc"/><path d="M16 2Q27 16 16 30" fill="none" stroke="#101216" stroke-width="2"/></svg>
+      LIQUID GLASS
+    </div>
+    <nav class="tools"><a href="./">打开编辑器</a><a href="previews/overview.jpg" download="liquid-glass.jpg">保存总览图 ↓</a></nav>
+  </div>
+  <header>
+    <h1>日夜切换</h1>
+    <div class="legend">
+      <span><svg viewBox="0 0 24 24" stroke="#f8c87a" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="#f8c87a"/><path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>左侧 · 白天</span>
+      <span><svg viewBox="0 0 24 24" fill="#aac0ff" aria-hidden="true"><path d="M10 2a10 10 0 1 0 12 13A9.7 9.7 0 0 1 10 2"/><path d="M18 2l1.2 3.8L23 7l-3.8 1.2L18 12l-1.2-3.8L13 7l3.8-1.2Z"/></svg>右侧 · 夜晚</span>
+    </div>
+  </header>
+  <main>
+    <article>
+      <a class="preview" href="lunar.html?style=pixel" aria-label="体验像素日夜切换">
+        <img src="previews/pixel.jpg" width="1600" height="400" alt="像素开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=pixel"><span class="id">01</span><strong>像素</strong><span class="en">Pixel</span></a>
+        <a class="save" href="previews/pixel.jpg" download="pixel.jpg" aria-label="下载像素对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=solar" aria-label="体验日食日夜切换">
+        <img src="previews/solar.jpg" width="1600" height="400" alt="日食开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=solar"><span class="id">02</span><strong>日食</strong><span class="en">Solar</span></a>
+        <a class="save" href="previews/solar.jpg" download="solar.jpg" aria-label="下载日食对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=lunar" aria-label="体验月食日夜切换">
+        <img src="previews/lunar.jpg" width="1600" height="400" alt="月食开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=lunar"><span class="id">03</span><strong>月食</strong><span class="en">Lunar</span></a>
+        <a class="save" href="previews/lunar.jpg" download="lunar.jpg" aria-label="下载月食对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=lily" aria-label="体验睡莲日夜切换">
+        <img src="previews/lily.jpg" width="1600" height="400" alt="睡莲开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=lily"><span class="id">04</span><strong>睡莲</strong><span class="en">Lily</span></a>
+        <a class="save" href="previews/lily.jpg" download="lily.jpg" aria-label="下载睡莲对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=aurora" aria-label="体验极光日夜切换">
+        <img src="previews/aurora.jpg" width="1600" height="400" alt="极光开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=aurora"><span class="id">05</span><strong>极光</strong><span class="en">Aurora</span></a>
+        <a class="save" href="previews/aurora.jpg" download="aurora.jpg" aria-label="下载极光对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=sakura" aria-label="体验樱雨日夜切换">
+        <img src="previews/sakura.jpg" width="1600" height="400" alt="樱雨开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=sakura"><span class="id">06</span><strong>樱雨</strong><span class="en">Sakura</span></a>
+        <a class="save" href="previews/sakura.jpg" download="sakura.jpg" aria-label="下载樱雨对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=butterfly" aria-label="体验蝶翼日夜切换">
+        <img src="previews/butterfly.jpg" width="1600" height="400" alt="蝶翼开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=butterfly"><span class="id">07</span><strong>蝶翼</strong><span class="en">Butterfly</span></a>
+        <a class="save" href="previews/butterfly.jpg" download="butterfly.jpg" aria-label="下载蝶翼对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=jelly" aria-label="体验水母日夜切换">
+        <img src="previews/jelly.jpg" width="1600" height="400" alt="水母开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=jelly"><span class="id">08</span><strong>水母</strong><span class="en">Jellyfish</span></a>
+        <a class="save" href="previews/jelly.jpg" download="jelly.jpg" aria-label="下载水母对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+    <article>
+      <a class="preview" href="lunar.html?style=galaxy" aria-label="体验星环日夜切换">
+        <img src="previews/galaxy.jpg" width="1600" height="400" alt="星环开关，左侧白天，右侧夜晚">
+      </a>
+      <div class="bottom">
+        <a class="label" href="lunar.html?style=galaxy"><span class="id">09</span><strong>星环</strong><span class="en">Galaxy</span></a>
+        <a class="save" href="previews/galaxy.jpg" download="galaxy.jpg" aria-label="下载星环对照图"><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+    </article>
+  </main>
+  <p class="hint">点击图片体验切换，拖动开关可查看渐变过程。</p>
+</body>
+</html>

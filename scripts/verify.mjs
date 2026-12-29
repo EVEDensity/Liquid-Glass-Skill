@@ -1393,8 +1393,9 @@ try {
   await page.locator('[data-theme-design="eclipse"]').click();
   assert.equal(await eclipse.getAttribute('aria-checked'), 'true');
   record('Lunar eclipse renders distinct day and night faces and preserves the theme across style changes');
+  const natureStyles = ['lily','aurora','sakura','butterfly','jelly','galaxy'];
   let lastNight = lunarNight;
-  for (const design of ['lily', 'aurora']) {
+  for (const design of natureStyles) {
     await page.locator('[data-theme-design="' + design + '"]').click();
     const toggle = page.locator('[data-variant="' + design + '"][data-renderer="webgl"]');
     await toggle.waitFor();
@@ -1443,21 +1444,40 @@ try {
   assert.equal(await phone.locator('.glass-eclipse-toggle').evaluate(el => el.progress), 0);
   assert.ok(await phone.locator('#presets-panel').evaluate(el => el.scrollWidth <= el.clientWidth));
   record('Solar and Lunar touch at 320px with reduced motion');
-  for (const design of ['lily', 'aurora']) {
+  for (const design of natureStyles) {
     await phone.locator('[data-theme-design="' + design + '"]').tap();
     const toggle = phone.locator('[data-variant="' + design + '"][data-renderer="webgl"]');
     await toggle.tap();
-    assert.equal(await toggle.evaluate(el => el.progress), design === 'lily' ? 1 : 0);
+    assert.equal(await toggle.evaluate(el => el.progress), 1 - natureStyles.indexOf(design) % 2);
   }
   assert.ok(await phone.locator('[data-theme-design]').evaluateAll(items =>
-    items.length === 5 && items.every(item => item.scrollWidth <= item.clientWidth)));
-  record('Five style choices fit at 320px and both nature switches support reduced motion');
+    items.length === 9 && items.every(item => item.scrollWidth <= item.clientWidth)));
+  record('Nine illustrated styles fit at 320px and all nature switches support reduced motion');
   await phone.emulateMedia({ forcedColors: 'active' });
   await phone.waitForFunction(() => getComputedStyle(document.getElementById('scene')).display === 'none');
   assert.notEqual(await phone.locator('.glass').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   await phone.locator('.glass-eclipse-toggle[data-renderer="css"]').waitFor();
   assert.ok(await phone.locator('.glass-eclipse-toggle canvas').isHidden());
   record('Forced colors hide the refractive canvas');
+  const gallery = await mobile.newPage();
+  await gallery.setViewportSize({width:320,height:740});
+  await gallery.goto(url + '/demo/gallery.html');
+  const links = gallery.locator('a.preview');
+  const styles = ['pixel','solar','lunar',...natureStyles];
+  assert.equal(await links.count(),styles.length);
+  assert.ok(await gallery.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+  await gallery.evaluate(()=>Promise.all([...document.images].map(img=>img.decode())));
+  for (const [index, design] of styles.entries()) {
+    const item = links.nth(index);
+    assert.equal(await item.getAttribute('href'), 'lunar.html?style=' + design);
+    assert.equal(await item.locator('img').getAttribute('src'), 'previews/'+design+'.jpg');
+    assert.ok(await item.locator('img').evaluate(el => el.naturalWidth === 1600 && el.naturalHeight === 400));
+  }
+  await links.last().click();
+  const planet = gallery.locator('[data-variant="galaxy"][data-renderer="webgl"]');
+  await planet.click();
+  assert.equal(await planet.getAttribute('aria-checked'), 'true');
+  record('Nine gallery pairs decode at full resolution, fit a narrow screen and link to working switches');
   await mobile.close();
   const fallback = await browser.newContext({ viewport: { width: 1100, height: 800 } });
   await fallback.addInitScript(() => {
@@ -1485,11 +1505,11 @@ try {
   record('CSS fallback blends the sky and moon continuously without committing a drag');
   await cssLunar.click();
   assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'dark');
-  for (const design of ['lily', 'aurora']) {
+  for (const design of natureStyles) {
     await fallbackPage.locator('[data-theme-design="' + design + '"]').click();
     const toggle = fallbackPage.locator('[data-variant="' + design + '"][data-renderer="css"]');
     await toggle.click();
-    assert.equal(await toggle.getAttribute('aria-checked'), String(design === 'aurora'));
+    assert.equal(await toggle.getAttribute('aria-checked'), String(natureStyles.indexOf(design) % 2 === 1));
   }
   record('WebGL unavailable: controls remain usable');
   await fallback.close();
