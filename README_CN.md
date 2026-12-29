@@ -94,9 +94,16 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
 
 在 Claude Code 中用 `/liquid-glass-ui` 开头。已指定这款内置样式时可直接接入。普通网页可使用 CSS 版的滑动、光带和像素图标过渡。要复现演示里的端点挤压、折射和圆形玻璃交融，使用能提供背景像素的 WebGL2 场景。[明暗主题开关接入指南](references/integration.md#glass-theme-toggle)
 
-在 **预览背景 → 主题开关样式** 里选择 **像素**、**日食** 或 **月食**。日食款的月球滑过太阳。月食款的弧形阴影扫过银白月面，露出铜红色血月和蓝紫星云。两款都在 0.8 秒内完成切换，换样式时保留当前的明暗状态。[日食和月食开关接入指南](references/integration.md#eclipse-theme-toggle)
+在 **预览背景 → 主题开关样式** 里选择 **像素**、**日食**、**月食**、**睡莲** 或 **极光**。换样式时保留当前的明暗状态。除像素款外，另外四款都用 0.8 秒完成一次滑动。
 
-[体验大号月食开关](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html)。三种样式都通过 `--glass-night` 输出从 0% 到 100% 的渐变进度，可以让[页面颜色和玻璃材质跟随开关同步变化](references/integration.md#synchronized-theme-colors)。
+- [日食](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=solar)里，月球滑过太阳，露出一圈日冕。
+- [月食](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html)里，弧形阴影扫过银白月面，露出铜红色血月和蓝紫星云。
+- [睡莲](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=lily)从碧水上的粉白花朵渐变成蓝紫色夜莲，花瓣舒展，金色花蕊亮起。
+- [极光](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=aurora)从雪山落日渐变成弯月和青紫极光，湖面倒影随之变化。
+
+[日食和月食接入指南](references/integration.md#eclipse-theme-toggle) · [睡莲和极光接入指南](references/integration.md#nature-switches)
+
+五种样式都通过 `--glass-night` 输出从 0% 到 100% 的渐变进度，可以让[页面颜色和玻璃材质跟随开关同步变化](references/integration.md#synchronized-theme-colors)。
 
 ```text
 用 $liquid-glass-ui 把现有的昼夜开关换成月食款，保留网站的主题状态和保存方式。

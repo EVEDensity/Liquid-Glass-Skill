@@ -1,6 +1,6 @@
 ---
 name: liquid-glass-ui
-description: Implement, restyle, or debug interactive liquid glass in web interfaces. Use for refractive buttons, switches, sliders, segmented controls, Pixel, Solar or Lunar day/night toggles (日食、月食、血月), toolbars, and floating surfaces with press, drag, or merge behavior. Choose CSS glass for arbitrary page content or WebGL2 refraction for a backdrop the app can supply as pixels.
+description: Implement, restyle, or debug interactive liquid glass in web interfaces. Use for refractive buttons, switches, sliders, segmented controls, Pixel, Solar, Lunar, Lily or Aurora day/night toggles (日食、月食、血月、睡莲、极光), toolbars, and floating surfaces with press, drag, or merge behavior. Choose CSS glass for arbitrary page content or WebGL2 refraction for a backdrop the app can supply as pixels.
 license: MIT
 ---
 
@@ -10,15 +10,17 @@ Apply glass only to the named buttons or controls. Preserve the host background,
 
 ## Confirm the button design
 
-For a day/night switch, offer **Pixel** (morphing moon/sun icons), **Solar** (the previous Eclipse design, 日食), or **Lunar** (a copper-red moon with stars and a nebula, 月食 or 血月) under **Background → Switch style**. Use a named design directly. Keep the host's current theme and persistence. The style chooser belongs to the editor. Only add a chooser to the host if requested.
+For a day/night switch, offer **Pixel** (morphing moon/sun icons), **Solar** (日食), **Lunar** (月食 or 血月), **Lily** (a blooming water lily, 睡莲) or **Aurora** (alpine lake and northern lights, 极光) under **Background → Switch style**. Use a named design directly. Keep the host's current theme and persistence. The style chooser belongs to the editor. Only add a chooser to the host if requested.
 
 Use a design the user has already selected or pasted. Otherwise, open the demo at `http://localhost:58423/demo/` and ask the user to choose a control and click **Copy for AI**. Start `node scripts/serve.mjs` from the skill directory if needed. Before asking for the selection, read the baseline `copiedAt` from `GET http://localhost:58423/api/glass-handoff`. Use a newer handoff or the clipboard payload the user provides. Wait for the choice before editing the target.
 
 Pass the returned configuration directly to the matching runtime. Version 2 uses `createLiquidGlassButton` from `assets/glass-button.js`. Version 3 uses `mountLiquidGlassReplica` from `demo/replica.js` for moving controls or group selections. Use the revision specified in a clipboard handoff. Use the existing page's readable source and preserve the crop, layout, and original actions. See the [handoff integration recipes](references/integration.md#integrate-a-copied-design). When the host pixels cannot be read, explain the available fallback and confirm it before editing the target.
 
-All three switches publish `--glass-night` on the theme scope, from 0% (day) to 100% (night). For a page-wide gradient, mix the host's existing light and dark surface colors with this percentage. Keep text legible throughout. Use the committed theme event for storage. See [synchronized colors](references/integration.md#synchronized-theme-colors) and the [large Lunar preview](demo/lunar.html).
+All five switches publish `--glass-night` on the theme scope, from 0% (day) to 100% (night). For a page-wide gradient, mix the host's existing light and dark surface colors with this percentage. Keep text legible throughout. Use the committed theme event for storage. See [synchronized colors](references/integration.md#synchronized-theme-colors) and the [large Lunar preview](demo/lunar.html).
 
 ## Choose the rendering path
+
+- **Lily and Aurora switches** use `createGlassEclipseToggle` from `assets/glass-eclipse-toggle.js` with `assets/glass-nature-scenes.js` next to it. Choose `variant: "lily"` or `variant: "aurora"`. Both use the same direct 800 ms slide and accept drag input. See the [nature recipe](references/integration.md#nature-switches).
 
 - **Solar and Lunar switches** use `createGlassEclipseToggle` from `assets/glass-eclipse-toggle.js` with `assets/eclipse-luna.png` next to it. Choose `variant: "lunar"` for a blood moon or `variant: "solar"` for the moon covering the sun. Both use one direct 800 ms slide. See the [Eclipse recipe](references/integration.md#eclipse-theme-toggle).
 

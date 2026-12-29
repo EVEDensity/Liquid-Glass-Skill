@@ -12,7 +12,7 @@ The suite covers the following behavior.
 
 - WebGL2 initialization, six materials, backdrop sampling, glass fusion, and fixed rails.
 - Pointer press, drag, and release for the switch, slider, segments, and lens.
-- Pixel, Solar and Lunar style selection, distinct lunar phases, state preservation, direct moon travel, reduced motion, touch and CSS fallback.
+- Pixel, Solar, Lunar, Lily and Aurora style selection, distinct day and night scenes, state preservation, direct travel, reduced motion, touch and CSS fallback.
 - Intermediate theme percentages, panel colors, material appearance and CSS eclipse opacity during forward and reverse drags.
 - Shape editing and rotation, visual icon selection, drawing, and group selection.
 - Clipboard and local handoff parity, standalone and group mounts, and pixel comparisons against the local demo with matching inputs.

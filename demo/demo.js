@@ -620,7 +620,7 @@ if (!exported) {
   function useDesign(design) {
     themeControl?.destroy();
     themeControl = design === 'pixel' ? mountThemeToggle(stage, toggleOptions)
-      : mountEclipseToggle(stage, toggleOptions, design === 'lunar' ? 'lunar' : 'solar');
+      : mountEclipseToggle(stage, toggleOptions, design === 'eclipse' ? 'solar' : design);
     for (const button of designs) button.setAttribute('aria-pressed', String(button.dataset.themeDesign === design));
     schedule();
   }

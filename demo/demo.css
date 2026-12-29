@@ -121,10 +121,11 @@ body {
 .scene-theme { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; }
 .scene-theme-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .preview-theme-options { display: flex; gap: 4px; }
-#theme-design-label { white-space: nowrap; }
-.preview-theme-options button[data-theme-design] { padding-inline: 8px; }
+.scene-theme-styles { display: grid; gap: 7px; }
+.scene-theme-styles .preview-theme-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.preview-theme-options button[data-theme-design] { padding-inline: 1px; min-height: 40px; }
 @media (max-width:360px) {
-  .preview-theme-options button[data-theme-design] { padding-inline: 6px; }
+  .preview-theme-options button[data-theme-design] { font-size: 12px; }
 }
 .preview-theme-options button {
   min-height: 36px; padding: 4px 11px; border: 1px solid var(--panel-line); border-radius: 8px;

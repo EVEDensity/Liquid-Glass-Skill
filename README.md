@@ -86,9 +86,9 @@ Use $liquid-glass-ui to restyle the previous-month button. Open the editor so I 
 
 The skill asks for a design when none has been selected. See [SKILL.md](SKILL.md) and the [integration guide](references/integration.md) for the handoff and rendering constraints.
 
-Under **Background → Switch style**, choose **Pixel**, **Solar**, or **Lunar** without changing the current theme. Solar rolls the moon over the sun. Lunar reveals a copper-red moon against a violet nebula. Both take 800 ms. Ask `Use $liquid-glass-ui to apply the Lunar design to my theme switch and keep my existing theme settings.` See the [Eclipse integration guide](references/integration.md#eclipse-theme-toggle).
+Under **Background → Switch style**, choose **Pixel**, **Solar**, **Lunar**, **Lily** or **Aurora** without changing the current theme. Solar rolls the moon over the sun. Lunar reveals a copper-red moon against a violet nebula. [Lily](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=lily) opens a pink water lily into a violet night bloom. [Aurora](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=aurora) turns a mountain sunset into northern lights over a lake. These four scenes take 800 ms. See the [Eclipse](references/integration.md#eclipse-theme-toggle) and [nature](references/integration.md#nature-switches) integration guides.
 
-[Try the full-size Lunar switch](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html). All three styles expose [continuous theme colors](references/integration.md#synchronized-theme-colors) through `--glass-night`.
+[Try the full-size Lunar switch](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html). All five styles expose [continuous theme colors](references/integration.md#synchronized-theme-colors) through `--glass-night`.
 
 ## Try the editor
 

@@ -214,11 +214,33 @@ The native button sets `data-theme` on `scope` (default `document.documentElemen
 
 The moon travels right to night and left to day. A tap takes 800 ms. A drag previews the position and commits at 40% of the travel. Optional `onProgress(p)` follows the moon continuously from 0 (day) to 1 (night). Only use it for lighting or animation. Persist the committed theme from `glassthemechange`. The WebGL2 lens samples its own sun, moon and stars inside the switch. It leaves the host backdrop untouched and does not merge with nearby shapes. An opaque CSS face handles missing WebGL2 or texture data, forced colors and reduced transparency.
 
+## Nature switches
+
+Choose **Lily** or **Aurora** under **Background → Switch style**. Copy `assets/glass-eclipse-toggle.js` and `assets/glass-nature-scenes.js` into the same folder. Serve them as JavaScript modules. The two nature scenes generate their own textures, so the moon map is optional for these styles.
+
+| Variant | Day | Night |
+| --- | --- | --- |
+| [`lily`](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=lily) | Blush petals, dew and floating leaves | Blue-violet water lily with a glowing center |
+| [`aurora`](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html?style=aurora) | Sunset over snowy mountains | Crescent moon, aurora and rippling reflections |
+
+```js
+import { createGlassEclipseToggle } from './glass/glass-eclipse-toggle.js';
+
+const toggle = createGlassEclipseToggle(document.querySelector('#theme-slot'), {
+  variant: 'lily', // or 'aurora'
+  theme: document.documentElement.dataset.theme ?? 'light',
+  ariaLabel: 'Dark mode',
+  persist: false
+});
+```
+
+Connect the host theme setter to `glassthemechange` as in the Eclipse example. Both scenes follow the same 800 ms timeline and 40% drag threshold. A simpler CSS drawing takes over while the optional module loads or when WebGL2 is unavailable.
+
 ## Synchronized theme colors
 
 [Open the Lunar preview](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html) or serve `demo/lunar.html` locally. The preview uses the same switch as the editor, starts in daylight and leaves saved preferences alone.
 
-Pixel, Solar and Lunar publish `--glass-night` on `scope` at mount and during travel. The value follows a drag in either direction. For a page transition, reuse the host's light and dark colors. Put the rule on the themed subtree, keeping existing endpoint rules as the fallback for browsers without `color-mix()`.
+All five styles publish `--glass-night` on `scope` at mount and during travel. The value follows a drag in either direction. For a page transition, reuse the host's light and dark colors. Put the rule on the themed subtree, keeping existing endpoint rules as the fallback for browsers without `color-mix()`.
 
 ```css
 @supports (color: color-mix(in srgb, white, black)) {
@@ -235,7 +257,7 @@ Pixel, Solar and Lunar publish `--glass-night` on `scope` at mount and during tr
 
 Avoid a second CSS transition on these colors. It would lag behind the pointer. Use contrasting text at intermediate brightness, as in `demo/demo.css`. The switch updates `data-theme` and emits `glassthemechange` once per committed change. A partial drag can return to its starting point without a theme change. With reduced motion enabled, a click goes directly to the endpoint. The CSS eclipse fallback blends the day and night layers without the WebGL lens.
 
-For a WebGL host, initialize the scene from the current theme and use the optional `onProgress(p)` callback to call `scene.setMaterial({appearance: p})` and schedule a render. It uses 0 for light and 1 for dark on all three designs. The renderer also accepts `'light'`, `'dark'` and `'auto'`. The legacy Pixel `glowProgress` runs in the opposite direction. Call `destroy()` before replacing a switch to release its scope variable.
+For a WebGL host, initialize the scene from the current theme and use the optional `onProgress(p)` callback to call `scene.setMaterial({appearance: p})` and schedule a render. It uses 0 for light and 1 for dark on all five designs. The renderer also accepts `'light'`, `'dark'` and `'auto'`. The legacy Pixel `glowProgress` runs in the opposite direction. Call `destroy()` before replacing a switch to release its scope variable.
 
 ## Dynamic sources
 

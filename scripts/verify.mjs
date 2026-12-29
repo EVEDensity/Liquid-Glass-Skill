@@ -32,7 +32,8 @@ async function selectWallpaper(page,name) {
 }
 async function ready(page, wallpaper = 'grid') {
   await page.goto(url, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.glassDemo?.source);
+  // First launch may include a cold graphics driver and shader compilation.
+  await page.waitForFunction(() => window.glassDemo?.source, null, { timeout: 90000 });
   await selectWallpaper(page,wallpaper);
   await page.evaluate(()=>{
     document.querySelector('#presets-panel').scrollTop = 0;
@@ -1392,6 +1393,27 @@ try {
   await page.locator('[data-theme-design="eclipse"]').click();
   assert.equal(await eclipse.getAttribute('aria-checked'), 'true');
   record('Lunar eclipse renders distinct day and night faces and preserves the theme across style changes');
+  let lastNight = lunarNight;
+  for (const design of ['lily', 'aurora']) {
+    await page.locator('[data-theme-design="' + design + '"]').click();
+    const toggle = page.locator('[data-variant="' + design + '"][data-renderer="webgl"]');
+    await toggle.waitFor();
+    assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+    const night = await toggle.screenshot({path:resolve(evidence, design + '-night.png')});
+    assert.ok(!lastNight.equals(night));
+    lastNight = night;
+    await toggle.press('ArrowLeft');
+    await page.waitForFunction(() => document.querySelector('.glass-eclipse-toggle').progress === 0);
+    const day = await toggle.screenshot({path:resolve(evidence, design + '-day.png')});
+    assert.ok(!night.equals(day));
+    await sampleGradient(page, toggle, false);
+    await toggle.press('Space');
+    await page.waitForFunction(() => document.querySelector('.glass-eclipse-toggle').progress === 1);
+    await page.reload({waitUntil:'networkidle'});
+    await toggle.waitFor();
+    assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+    record(design + ' shader, gradient, day and night, drag, keyboard and persistence');
+  }
   await page.locator('[data-preview-theme="light"]').click();
   assert.equal(await eclipse.getAttribute('aria-checked'), 'false');
   await page.locator('[data-theme-design="pixel"]').click();
@@ -1421,6 +1443,15 @@ try {
   assert.equal(await phone.locator('.glass-eclipse-toggle').evaluate(el => el.progress), 0);
   assert.ok(await phone.locator('#presets-panel').evaluate(el => el.scrollWidth <= el.clientWidth));
   record('Solar and Lunar touch at 320px with reduced motion');
+  for (const design of ['lily', 'aurora']) {
+    await phone.locator('[data-theme-design="' + design + '"]').tap();
+    const toggle = phone.locator('[data-variant="' + design + '"][data-renderer="webgl"]');
+    await toggle.tap();
+    assert.equal(await toggle.evaluate(el => el.progress), design === 'lily' ? 1 : 0);
+  }
+  assert.ok(await phone.locator('[data-theme-design]').evaluateAll(items =>
+    items.length === 5 && items.every(item => item.scrollWidth <= item.clientWidth)));
+  record('Five style choices fit at 320px and both nature switches support reduced motion');
   await phone.emulateMedia({ forcedColors: 'active' });
   await phone.waitForFunction(() => getComputedStyle(document.getElementById('scene')).display === 'none');
   assert.notEqual(await phone.locator('.glass').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
@@ -1454,6 +1485,12 @@ try {
   record('CSS fallback blends the sky and moon continuously without committing a drag');
   await cssLunar.click();
   assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  for (const design of ['lily', 'aurora']) {
+    await fallbackPage.locator('[data-theme-design="' + design + '"]').click();
+    const toggle = fallbackPage.locator('[data-variant="' + design + '"][data-renderer="css"]');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-checked'), String(design === 'aurora'));
+  }
   record('WebGL unavailable: controls remain usable');
   await fallback.close();
   const skill=await readFile(resolve(root,'SKILL.md'),'utf8');

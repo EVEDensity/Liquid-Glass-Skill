@@ -51,6 +51,38 @@ const styleText = `
   background:radial-gradient(circle at 23% 21%,#ffc17b,#de5038 40%,#78192c 72%,#290724);
   box-shadow:0 0 8px 1px #ff8554,inset 2px 1px 2px #ffdda4;
 }
+.glass-eclipse-toggle[data-variant=lily] .eclipse-face {
+  background:radial-gradient(circle at 73% 66%,#94c375 13%,transparent 14%),linear-gradient(160deg,#ceffdf,#248494);
+}
+.glass-eclipse-toggle[data-variant=lily] .eclipse-night {
+  background:radial-gradient(circle at 22% 38%,#265373 13%,transparent 14%),linear-gradient(140deg,#224584,#10082d);
+}
+.glass-eclipse-toggle[data-variant=lily] .eclipse-face::before { display:none; }
+.glass-eclipse-toggle[data-variant=lily] .eclipse-face::after {
+  background:radial-gradient(circle,#ffe29a 15%,transparent 18%),
+    repeating-conic-gradient(#cf477a,#ffc2d2 17deg,#fff1e1 22deg,#cf477a 40deg);
+  box-shadow:inset 0 0 0 2px #fffd,0 0 9px #ffe0cc;
+}
+.glass-eclipse-toggle[data-variant=lily] .eclipse-night::after {
+  background:radial-gradient(circle,#ffe29a 15%,transparent 18%),
+    repeating-conic-gradient(#57249d,#bcacff 17deg,#baffff 22deg,#57249d 40deg);
+}
+.glass-eclipse-toggle[data-variant=aurora] .eclipse-face {
+  background:linear-gradient(#ad86af,#ffbb83 49%,#794c78 67%,#df9689);
+}
+.glass-eclipse-toggle[data-variant=aurora] .eclipse-night {
+  background:linear-gradient(160deg,#16194a,#3ad6c3 30%,#243971 46%,#090b23 68%,#455b99);
+}
+.glass-eclipse-toggle[data-variant=aurora] .eclipse-face::before { display:none; }
+.glass-eclipse-toggle[data-variant=aurora] .eclipse-face::after {
+  background:radial-gradient(circle,#fffbd4 43%,#ffed9b 47%,#ffcb6555 59%);
+  box-shadow:inset 0 0 0 2px #fff9,0 0 11px #ffdf9b;
+}
+.glass-eclipse-toggle[data-variant=aurora] .eclipse-night::after {
+  background:radial-gradient(circle at 65% 37%,#23376a 40%,transparent 41%),
+    radial-gradient(circle,#cefbff 48%,#8dd3ff55 51%);
+  box-shadow:inset 0 0 0 2px #c2f5ffcc,0 0 10px #8fc9ff;
+}
 .glass-eclipse-toggle[data-renderer="webgl"] .eclipse-face { display:none; }
 @media (forced-colors:active) {
   .glass-eclipse-toggle { border:2px solid ButtonText; }
@@ -64,7 +96,7 @@ void main() {
     gl_Position = vec4(a*2.-1., 0., 1.);
 }`;
 
-const fragment = `#version 300 es
+const common = `#version 300 es
 precision highp float;
 uniform vec3 view;       // framebuffer pixels, then globe radius
 uniform vec4 pose;       // travel, height, sky darkening, solar power
@@ -79,7 +111,45 @@ float sat(float x){return clamp(x,0.,1.);}
 float bell(float x){return exp(-x*x);}
 float hash(vec2 x){return fract(52.982*fract(dot(x,vec2(.06711056,.00583715))));}
 float slot(vec2 p){return length(vec2(max(abs(p.x)-halfRun,0.),p.y))-trackR;}
-vec3 skyColor(float k) {
+// Stable pin lights in two depth planes. No particle animation between themes.
+vec3 starsAt(vec2 point, float scale){
+    vec2 cell = floor(point*scale);
+    float h = hash(cell+19.);
+    vec2 local = fract(point*scale)-.12-.76*vec2(hash(cell+1.),hash(cell+4.2));
+    float bright = pow(h,24.);
+    float s = max(.72/view.z, .010+.019*bright+.006*h);
+    vec2 d = local/(scale*s);
+    float r = length(d);
+    float spike = exp(-min(abs(d.x),abs(d.y))*3.-r*.43)*bright;
+    float light = exp(-1.43*r*r)+spike*.58+.19*exp(-r*.35)*bright;
+    vec3 color = mix(vec3(.64,.782,1.),vec3(1.,.83,.64),smoothstep(.63,.78,hash(cell+3.3)));
+    return color*235.*light*(.14+.4*h+.54*bright);
+}
+float cloudNoise(vec2 p){
+    vec2 f = fract(p), i = floor(p);
+    f *= f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y);
+}
+float vapor(vec2 p){
+    float f=0., a=.52;
+    for(int i=0; i<5; i++){
+        f+=a*cloudNoise(p);
+        p=mat2(1.73,1.18,-1.18,1.73)*p+vec2(8.,12.);
+        a*=.5;
+    }
+    return f;
+}
+// Bright pinpoints and fine diffraction spikes, sized to stay legible in a small switch.
+float glint(vec2 p, float size){
+    vec2 d=abs(p)/size;
+    float r=length(d);
+    float rays=exp(-10.*sqrt(d.x*d.y)-1.9*r)*1.86;
+    float core=bell(r/.112);
+    return core+rays+.25*exp(-4.*r);
+}
+`;
+const astronomy = `vec3 skyColor(float k) {
     return mix(vec3(234.,231.,227.),vec3(14.,16.,20.),k)+vec3(2.,9.,24.)*(4.*k*(1.-k));
 }
 vec3 umbra(vec2 q, vec3 n, float z, float rock, float travel, float relief);
@@ -123,20 +193,6 @@ vec3 lunar(vec2 pos, float travel, float dusk, float ambient, float height, floa
     vec3 excess=max(moon-threshold,0.);
     return min(moon,threshold)+vec3(22.,21.,24.)*(1.-exp(-excess/27.));
 }
-// Stable pin lights in two depth planes. No particle animation between themes.
-vec3 starsAt(vec2 point, float scale){
-    vec2 cell = floor(point*scale);
-    float h = hash(cell+19.);
-    vec2 local = fract(point*scale)-.12-.76*vec2(hash(cell+1.),hash(cell+4.2));
-    float bright = pow(h,24.);
-    float s = max(.72/view.z, .010+.019*bright+.006*h);
-    vec2 d = local/(scale*s);
-    float r = length(d);
-    float spike = exp(-min(abs(d.x),abs(d.y))*3.-r*.43)*bright;
-    float light = exp(-1.43*r*r)+spike*.58+.19*exp(-r*.35)*bright;
-    vec3 color = mix(vec3(.64,.782,1.),vec3(1.,.83,.64),smoothstep(.63,.78,hash(cell+3.3)));
-    return color*235.*light*(.14+.4*h+.54*bright);
-}
 // A broad penumbra sweeps over the globe. Red light remains inside Earth's shadow.
 vec3 umbra(vec2 q, vec3 n, float z, float rock, float travel, float relief){
     vec2 axis = normalize(vec2(.83,-.55));
@@ -157,29 +213,6 @@ vec3 umbra(vec2 q, vec3 n, float z, float rock, float travel, float relief){
     vec3 tint = mix(earth,silver,light);
     float rim = pow(1.-z,2.);
     return tint + mix(vec3(160.,51.,23.),vec3(175.,194.,240.),light)*rim*(.38+.62*top);
-}
-float cloudNoise(vec2 p){
-    vec2 f = fract(p), i = floor(p);
-    f *= f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-               mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y);
-}
-float vapor(vec2 p){
-    float f=0., a=.52;
-    for(int i=0; i<5; i++){
-        f+=a*cloudNoise(p);
-        p=mat2(1.73,1.18,-1.18,1.73)*p+vec2(8.,12.);
-        a*=.5;
-    }
-    return f;
-}
-// Bright pinpoints and fine diffraction spikes, sized to stay legible in a small switch.
-float glint(vec2 p, float size){
-    vec2 d=abs(p)/size;
-    float r=length(d);
-    float rays=exp(-10.*sqrt(d.x*d.y)-1.9*r)*1.86;
-    float core=bell(r/.112);
-    return core+rays+.25*exp(-4.*r);
 }
 vec3 lunarSky(vec2 p, vec2 q, float travel, float dusk, float aa, float edge){
     float enter = 1.-smoothstep(-.22,-.048,edge);
@@ -242,7 +275,8 @@ vec3 lunarSky(vec2 p, vec2 q, float travel, float dusk, float aa, float edge){
     col*=.72+.28*enter;
     return col;
 }
-void main(){
+`;
+const lens = `void main(){
     float unit=view.z,aa=1./unit;
     vec2 p=(gl_FragCoord.xy-.5*view.xy)/unit;
     // The round glass lip bends the illuminated track, but not the page behind it.
@@ -254,7 +288,8 @@ void main(){
     p-=normal*.115*lip;
     float travel=pose.x, lift=pose.y, dusk=pose.z, power=pose.w;
     float halo=eclipse.x,diamond=eclipse.y,stars=eclipse.z;
-    vec2 sun=vec2(halfRun,0.);
+`;
+const eclipseScene = `    vec2 sun=vec2(halfRun,0.);
     vec2 moon=vec2(mix(-halfRun,halfRun,travel),lift);
     vec2 q=p-moon, r=p-sun;
     float m=length(q),d=length(r);
@@ -344,7 +379,8 @@ void main(){
         col+=vec3(167.,99.,54.)*blaze*diamond+vec3(246.,235.,211.)*exp(-dist*8.)*diamond;
         col+=vec3(102.,76.,49.)*exp(-abs(f.y)*104.-abs(f.x)*2.9)*diamond;
     }
-    // Fresnel reflection and a narrow caustic along the two edges of the lens.
+`;
+const reflection = `    // Fresnel reflection and a narrow caustic along the two edges of the lens.
     float up=dot(normal,vec2(-.54,.842));
     float streak=pow(abs(up),3.);
     float border=bell((glass+.016)/(.012+.65*aa));
@@ -357,13 +393,17 @@ void main(){
     outColor=vec4(col/255.,1.);
 }`;
 
-function makeRenderer(canvas, image, lunar) {
+function makeRenderer(canvas, image, variant, artwork) {
+  // Compile only the selected landscape. Both use the same refractive glass lip.
+  const fragment = artwork
+    ? common + artwork + lens + '    vec3 col = landscape(p,travel,aa);\n' + reflection
+    : common + astronomy + lens + eclipseScene + reflection;
   const gl = canvas.getContext('webgl2', { antialias:false, alpha:true, depth:false });
   if (!gl) return null;
   const program = gl.createProgram();
-  const map = gl.createTexture();
+  const map = artwork ? null : gl.createTexture();
   function destroy() {
-    gl.deleteTexture(map);
+    if (map) gl.deleteTexture(map);
     gl.deleteProgram(program);
   }
   try {
@@ -377,13 +417,15 @@ function makeRenderer(canvas, image, lunar) {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    gl.bindTexture(gl.TEXTURE_2D, map);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    if (map) {
+      gl.bindTexture(gl.TEXTURE_2D, map);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
   } catch (error) {
     destroy();
     throw error;
@@ -396,7 +438,7 @@ function makeRenderer(canvas, image, lunar) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform3f(view, canvas.width, canvas.height, radius);
       gl.uniform4f(pose, travel, 0, dusk, power);
-      gl.uniform4f(eclipse, halo, flash, stars, lunar ? 1 : 0);
+      gl.uniform4f(eclipse, halo, flash, stars, variant === 'lunar' ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   };
@@ -427,8 +469,9 @@ export function createGlassEclipseToggle(target, config = {}) {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = 'glass-eclipse-toggle';
-  const lunar = config.variant === 'lunar';
-  button.dataset.variant = lunar ? 'lunar' : 'solar';
+  const variant = ['lunar', 'lily', 'aurora'].includes(config.variant) ? config.variant : 'solar';
+  const nature = variant === 'lily' || variant === 'aurora';
+  button.dataset.variant = variant;
   button.setAttribute('role', 'switch');
   button.setAttribute('aria-checked', String(theme === 'dark'));
   button.setAttribute('aria-label', ariaLabel);
@@ -453,7 +496,8 @@ export function createGlassEclipseToggle(target, config = {}) {
   const priority = scope.style.getPropertyPriority('--glass-night');
   const publishNight = () => scope.style.setProperty('--glass-night', (100 * progress).toFixed(3) + '%');
   publishNight();
-  const image = new win.Image();
+  const image = nature ? null : new win.Image();
+  let artwork;
   const now = () => win.performance.now();
 
   function draw() {
@@ -502,7 +546,7 @@ export function createGlassEclipseToggle(target, config = {}) {
   function updateSurface() {
     if (abort.signal.aborted) return;
     if (ready && !opaque.matches && !lost && !renderer) {
-      try { renderer = makeRenderer(canvas, image, lunar); }
+      try { renderer = makeRenderer(canvas, image, variant, artwork); }
       catch (error) { console.warn('Eclipse uses the CSS fallback.', error); }
     }
     const active = !!renderer && !opaque.matches && !lost;
@@ -525,8 +569,17 @@ export function createGlassEclipseToggle(target, config = {}) {
   const observer = new win.ResizeObserver(resize);
   observer.observe(button);
   updateSurface();
-  image.src = new URL('./eclipse-luna.png', import.meta.url).href;
-  image.decode().then(() => { ready = true; updateSurface(); }, () => { /* Keep the CSS face. */ });
+  // Let a host copy just the assets for the chosen design.
+  if (nature) {
+    import('./glass-nature-scenes.js').then(module => {
+      artwork = module[variant];
+      ready = true;
+      updateSurface();
+    }).catch(() => { /* Keep the CSS face if the optional scene file is missing. */ });
+  } else {
+    image.src = new URL('./eclipse-luna.png', import.meta.url).href;
+    image.decode().then(() => { ready = true; updateSurface(); }, () => { /* Keep the CSS face. */ });
+  }
 
   function change(next) {
     if (abort.signal.aborted || (next !== 'dark' && next !== 'light')) return;
