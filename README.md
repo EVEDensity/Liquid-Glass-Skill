@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Nine Liquid Glass switches cycling between day and night in a 3×3 grid](docs/media/nine-switches.gif)](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4)
+[![Nine Liquid Glass switches cycling between day and night in a 3×3 grid](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.webp)](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4)
 
 # Liquid Glass UI
 

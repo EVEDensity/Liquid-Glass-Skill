@@ -9,7 +9,7 @@ const root = await realpath(resolve(dirname(fileURLToPath(import.meta.url)), '..
 const include = [
   'LICENSE', 'README.md', 'README_CN.md', 'README_JA.md', 'SKILL.md', 'THIRD_PARTY_NOTICES.md',
   'agents/openai.yaml',
-  'docs/media/nine-switches.gif',
+  'docs/media/nine-switches.webp',
   'assets/LICENSE-lucide', 'assets/glass-grid.svg',
   'assets/glass-eclipse-toggle.js', 'assets/glass-nature-scenes.js', 'assets/eclipse-luna.png',
   'assets/glass-button.js', 'assets/glass-motion.js', 'assets/glass-theme-toggle.js',
@@ -30,7 +30,15 @@ const entries = await Promise.all(include.map(async path => {
   if (!(await lstat(absolute)).isFile() || await realpath(absolute) !== absolute) {
     throw new Error(`Expected a regular release file: ${path}`);
   }
-  return { name: `liquid-glass-ui/${path}`, data: await readFile(absolute) };
+  let data = await readFile(absolute);
+  if (path.startsWith('README')) {
+    // Use the bundled animation when the downloaded skill is opened offline.
+    data = Buffer.from(data.toString('utf8').replace(
+      'https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.webp',
+      'docs/media/nine-switches.webp'
+    ));
+  }
+  return { name: `liquid-glass-ui/${path}`, data };
 }));
 const { name, version, type, license, scripts: { dev } } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 entries.push({
