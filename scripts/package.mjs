@@ -9,6 +9,7 @@ const root = await realpath(resolve(dirname(fileURLToPath(import.meta.url)), '..
 const include = [
   'LICENSE', 'README.md', 'README_CN.md', 'README_JA.md', 'SKILL.md', 'THIRD_PARTY_NOTICES.md',
   'agents/openai.yaml',
+  'docs/media/nine-switches.gif',
   'assets/LICENSE-lucide', 'assets/glass-grid.svg',
   'assets/glass-eclipse-toggle.js', 'assets/glass-nature-scenes.js', 'assets/eclipse-luna.png',
   'assets/glass-button.js', 'assets/glass-motion.js', 'assets/glass-theme-toggle.js',

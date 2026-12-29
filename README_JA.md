@@ -1,5 +1,7 @@
 <div align="center">
 
+[![9 種類のリキッドグラススイッチが 3×3 のグリッドで昼と夜を切り替える様子](docs/media/nine-switches.gif)](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4)
+
 # Liquid Glass UI
 
 **操作できるガラス UI をデザインし、Web プロジェクトに取り込む。**

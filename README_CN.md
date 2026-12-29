@@ -1,5 +1,7 @@
 <div align="center">
 
+[![九款液态玻璃开关在 3×3 网格中循环演示日夜切换](docs/media/nine-switches.gif)](https://evedensity.github.io/Liquid-Glass-Skill/docs/media/nine-switches.mp4)
+
 # Liquid Glass UI
 
 **设计可交互的液态玻璃控件，并将它们带入你的网页项目。**
