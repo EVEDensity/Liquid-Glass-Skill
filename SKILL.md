@@ -16,6 +16,8 @@ Use a design the user has already selected or pasted. Otherwise, open the demo a
 
 Pass the returned configuration directly to the matching runtime. Version 2 uses `createLiquidGlassButton` from `assets/glass-button.js`. Version 3 uses `mountLiquidGlassReplica` from `demo/replica.js` for moving controls or group selections. Use the revision specified in a clipboard handoff. Use the existing page's readable source and preserve the crop, layout, and original actions. See the [handoff integration recipes](references/integration.md#integrate-a-copied-design). When the host pixels cannot be read, explain the available fallback and confirm it before editing the target.
 
+All three switches publish `--glass-night` on the theme scope, from 0% (day) to 100% (night). For a page-wide gradient, mix the host's existing light and dark surface colors with this percentage. Keep text legible throughout. Use the committed theme event for storage. See [synchronized colors](references/integration.md#synchronized-theme-colors) and the [large Lunar preview](demo/lunar.html).
+
 ## Choose the rendering path
 
 - **Solar and Lunar switches** use `createGlassEclipseToggle` from `assets/glass-eclipse-toggle.js` with `assets/eclipse-luna.png` next to it. Choose `variant: "lunar"` for a blood moon or `variant: "solar"` for the moon covering the sun. Both use one direct 800 ms slide. See the [Eclipse recipe](references/integration.md#eclipse-theme-toggle).

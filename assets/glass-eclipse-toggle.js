@@ -18,6 +18,7 @@ const styleText = `
   position:absolute;inset:0;border-radius:inherit;background:var(--eclipse-sky,#eae7e3);
   box-shadow:inset 0 3px 9px #080e243b,inset 0 -2px 5px #fff7;
 }
+.glass-eclipse-toggle .eclipse-night { opacity:var(--eclipse-fade,0); }
 .glass-eclipse-toggle .eclipse-face::before,.glass-eclipse-toggle .eclipse-face::after {
   content:"";position:absolute;top:9.18%;left:4.018%;width:35.714%;height:81.64%;border-radius:50%;
 }
@@ -32,7 +33,7 @@ const styleText = `
     radial-gradient(circle at 84% 32%,#fff9d8,#d3d3d6 44%,#878787 91%);
   box-shadow:0 3px 7px #141c343d;
 }
-.glass-eclipse-toggle[aria-checked=true] .eclipse-face::after {
+.glass-eclipse-toggle .eclipse-face.eclipse-night::after {
   background:radial-gradient(circle at 32% 23%,#303744,#080a10 80%);box-shadow:0 0 3px 1px #ffefd5;
 }
 .glass-eclipse-toggle[data-variant=lunar] .eclipse-face {
@@ -41,12 +42,12 @@ const styleText = `
 .glass-eclipse-toggle[data-variant=lunar] .eclipse-face::before {
   scale:.35;box-shadow:0 0 30px 16px #ffce7a;
 }
-.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face {
+.glass-eclipse-toggle[data-variant=lunar] .eclipse-face.eclipse-night {
   background:radial-gradient(circle at 18% 35%,#ffdead 1%,transparent 2%),
     radial-gradient(circle at 40% 69%,#fafbff 1%,transparent 2%),linear-gradient(145deg,#090c32,#44377b 36%,#110c25 70%);
 }
-.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face::before { display:none; }
-.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face::after {
+.glass-eclipse-toggle[data-variant=lunar] .eclipse-face.eclipse-night::before { display:none; }
+.glass-eclipse-toggle[data-variant=lunar] .eclipse-face.eclipse-night::after {
   background:radial-gradient(circle at 23% 21%,#ffc17b,#de5038 40%,#78192c 72%,#290724);
   box-shadow:0 0 8px 1px #ff8554,inset 2px 1px 2px #ffdda4;
 }
@@ -434,7 +435,9 @@ export function createGlassEclipseToggle(target, config = {}) {
   const face = doc.createElement('span');
   face.className = 'eclipse-face';
   face.setAttribute('aria-hidden', 'true');
-  button.append(face);
+  const nightFace = face.cloneNode();
+  nightFace.classList.add('eclipse-night');
+  button.append(face, nightFace);
   const canvas = doc.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   button.prepend(canvas);
@@ -446,6 +449,10 @@ export function createGlassEclipseToggle(target, config = {}) {
   const listen = (el, type, fn) => el.addEventListener(type, fn, {signal: abort.signal});
   let progress = anchor(theme), radius = 1, renderer = null, ready = false;
   let frame = 0, motion, drag, suppressClick = false, lost = false;
+  const previousNight = scope.style.getPropertyValue('--glass-night');
+  const priority = scope.style.getPropertyPriority('--glass-night');
+  const publishNight = () => scope.style.setProperty('--glass-night', (100 * progress).toFixed(3) + '%');
+  publishNight();
   const image = new win.Image();
   const now = () => win.performance.now();
 
@@ -458,6 +465,7 @@ export function createGlassEclipseToggle(target, config = {}) {
     if (renderer && !opaque.matches) {
       renderer.draw(radius, progress, dusk, power, halo, flash, stars);
     } else {
+      button.style.setProperty('--eclipse-fade', dusk.toFixed(4));
       button.style.setProperty('--eclipse-sky', `rgb(${234-220*dusk} ${231-215*dusk} ${227-207*dusk})`);
       button.style.setProperty('--eclipse-x', (progress*157.5) + '%');
     }
@@ -465,6 +473,7 @@ export function createGlassEclipseToggle(target, config = {}) {
   function setProgress(next) {
     if (progress === next) return;
     progress = next;
+    publishNight();
     onProgress?.(progress);
   }
   function schedule() {
@@ -583,6 +592,7 @@ export function createGlassEclipseToggle(target, config = {}) {
     observer.disconnect();
     win.cancelAnimationFrame(frame);
     renderer?.destroy();
+    scope.style.setProperty('--glass-night', previousNight, priority);
     button.remove();
   };
   return button;

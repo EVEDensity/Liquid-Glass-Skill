@@ -88,6 +88,8 @@ The skill asks for a design when none has been selected. See [SKILL.md](SKILL.md
 
 Under **Background → Switch style**, choose **Pixel**, **Solar**, or **Lunar** without changing the current theme. Solar rolls the moon over the sun. Lunar reveals a copper-red moon against a violet nebula. Both take 800 ms. Ask `Use $liquid-glass-ui to apply the Lunar design to my theme switch and keep my existing theme settings.` See the [Eclipse integration guide](references/integration.md#eclipse-theme-toggle).
 
+[Try the full-size Lunar switch](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html). All three styles expose [continuous theme colors](references/integration.md#synchronized-theme-colors) through `--glass-night`.
+
 ## Try the editor
 
 From the cloned skill directory, run the local server and open [localhost:58423/demo/](http://localhost:58423/demo/). Node.js is required.

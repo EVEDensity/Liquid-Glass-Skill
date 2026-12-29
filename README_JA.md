@@ -88,6 +88,8 @@ $liquid-glass-ui を使ってカレンダーの前月ボタンをガラス風に
 
 **Background → Switch style** で **Pixel**、**Solar**（日食）、**Lunar**（月食）を選べます。現在のテーマは維持されます。Solar では月が太陽を覆い、Lunar では青紫の星雲を背景に月が赤銅色に変わります。どちらも 0.8 秒で切り替わります。[日食・月食スイッチの組み込み方](references/integration.md#eclipse-theme-toggle)
 
+[月食スイッチの拡大プレビュー](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html)。3 種類とも `--glass-night` で[ページの配色を同期](references/integration.md#synchronized-theme-colors)できます。
+
 ## エディターを試す
 
 クローンした skill ディレクトリでローカルサーバーを起動し、[localhost:58423/demo/](http://localhost:58423/demo/) を開きます。Node.js が必要です。

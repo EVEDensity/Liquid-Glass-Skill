@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>月食 · Liquid Glass</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      display: grid; place-items: center;
+      background: radial-gradient(ellipse at 46% 62%, #364675, #1c2544 42%, #0c1229 90%);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 65% 55%, #4a2449, #171333 46%, #05081b 92%);
+      opacity: var(--glass-night, 0%);
+    }
+    main { --eclipse-width: min(81vw, 139vh, 1050px); position: relative; }
+    main::before {
+      content: ""; position: absolute; inset: 12% 4% -5%; border-radius: 999px;
+      background: #040b27; filter: blur(40px); opacity: .63;
+    }
+  </style>
+</head>
+<body>
+  <main></main>
+  <script type="module">
+    import { createGlassEclipseToggle } from '../assets/glass-eclipse-toggle.js';
+    const toggle = createGlassEclipseToggle(document.querySelector('main'), {
+      variant: 'lunar', persist: false, theme: 'light', ariaLabel: '深色模式'
+    });
+    document.addEventListener('keydown', event => {
+      if (event.target === document.body && (event.key === ' ' || event.key === 'Enter')) {
+        event.preventDefault();
+        if (!event.repeat) toggle.click();
+      }
+    });
+  </script>
+</body>
+</html>

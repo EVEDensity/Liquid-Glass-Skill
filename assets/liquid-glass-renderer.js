@@ -260,7 +260,7 @@ vec3 presetLens(vec2 p,vec2 centre,vec2 n,float field,float scale,float press,ve
   float touch=exp(-dot(delta,delta))*press;
   lens+=press*.04+touch*.17;
   float autoMode=1.-smoothstep(.33,.68,luma);
-  float mode=u_appearance<.5?1.:u_appearance<1.5?0.:autoMode;
+  float mode=u_appearance>1.5?autoMode:1.-u_appearance;
   // Haze and blur are independent. Clear lenses retain the source colors.
   float haze=clamp(u_frost*(.50+.40*mode),0.,.65);
   lens=mix(lens,mix(soft,vec3(1.),.52),haze);
@@ -588,6 +588,7 @@ export class GlassScene {
     for(const key of numeric)if(Number.isFinite(values[key]))this.material[key]=clamp(values[key],...ranges[key]);
     if(values.edge==='lip'||values.edge==='convex')this.material.edge=values.edge;
     if(['auto','light','dark'].includes(values.appearance))this.material.appearance=values.appearance;
+    else if(Number.isFinite(values.appearance))this.material.appearance=clamp(values.appearance,0,1);
     if(typeof values.sizeScale==='boolean')this.material.sizeScale=values.sizeScale;
     if(typeof values.interactive==='boolean')this.material.interactive=values.interactive;
     if(typeof values.tint==='string'&&/^#[0-9a-f]{6}$/i.test(values.tint))this.material.tint=values.tint;
@@ -633,7 +634,7 @@ export class GlassScene {
     gl.uniform1f(this.uniforms.clearControls,this.material.clearControls?1:0);
     gl.uniform1f(this.uniforms.sliderFill,(track?.fillX??0));
     const m=this.material;for(const key of numeric)gl.uniform1f(this.uniforms[key],m[key]);
-    gl.uniform1f(this.uniforms.edge,m.edge==='lip'?1:0);gl.uniform1f(this.uniforms.sizeScale,m.sizeScale?1:0);gl.uniform1f(this.uniforms.appearance,m.appearance==='light'?0:m.appearance==='dark'?1:2);gl.uniform3fv(this.uniforms.tint,hexToRgb(m.tint));gl.drawArrays(gl.TRIANGLES,0,6);
+    gl.uniform1f(this.uniforms.edge,m.edge==='lip'?1:0);gl.uniform1f(this.uniforms.sizeScale,m.sizeScale?1:0);gl.uniform1f(this.uniforms.appearance,Number.isFinite(m.appearance)?m.appearance:m.appearance==='light'?0:m.appearance==='dark'?1:2);gl.uniform3fv(this.uniforms.tint,hexToRgb(m.tint));gl.drawArrays(gl.TRIANGLES,0,6);
   }
   destroy(){this.observer?.disconnect();if(this.contextLost)this.canvas.removeEventListener('webglcontextlost',this.contextLost);if(this.gl){if(this.texture)this.gl.deleteTexture(this.texture);if(this.outlines)this.gl.deleteTexture(this.outlines);if(this.buffer)this.gl.deleteBuffer(this.buffer);if(this.program)this.gl.deleteProgram(this.program);}this.available=false;this.destroyed=true;}
 }

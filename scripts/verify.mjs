@@ -1262,6 +1262,7 @@ try {
   assert.equal(await themeToggle.getAttribute('aria-checked'), 'true');
   assert.equal(await themeToggle.evaluate(toggle => getComputedStyle(toggle).getPropertyValue('--glow-color').trim()), 'rgb(255 212 219 / .95)');
   assert.deepEqual(await page.evaluate(() => window.glassDemo.bases.theme.glow), [1, 212 / 255, 219 / 255]);
+  assert.ok(Math.abs(await page.evaluate(() => parseFloat(document.documentElement.style.getPropertyValue('--glass-night'))) - 50) < 1);
   await page.mouse.up();
   assert.equal(await themeToggle.getAttribute('aria-checked'), 'false');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
@@ -1346,6 +1347,46 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-variant="lunar"]').progress === 0);
   const lunarDay = await lunar.screenshot({path:resolve(evidence, 'lunar-day.png')});
   assert.ok(!lunarDay.equals(lunarNight));
+
+  // Hold each phase and reverse without committing. Verify painted colors, not only classes.
+  async function sampleGradient(tab, switchButton, fallback) {
+    const box = await switchButton.boundingBox();
+    const x = box.x + box.width * .21875, y = box.y + box.height / 2;
+    await tab.mouse.move(x, y);
+    await tab.mouse.down();
+    const samples = [];
+    for (const ratio of [.25, .5, .75, .5, 0]) {
+      await tab.mouse.move(x + ratio * box.width * .5625, y);
+      const sample = await switchButton.evaluate(async el => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.fillStyle = getComputedStyle(document.querySelector('#presets-panel')).backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return {
+          red: ctx.getImageData(0, 0, 1, 1).data[0],
+          night: parseFloat(document.documentElement.style.getPropertyValue('--glass-night')) / 100,
+          fade: Number(getComputedStyle(el.querySelector('.eclipse-night')).opacity),
+          appearance: window.glassDemo.appearance,
+          saved: document.documentElement.dataset.theme,
+          checked: el.getAttribute('aria-checked')
+        };
+      });
+      assert.equal(sample.saved, 'light');
+      assert.equal(sample.checked, 'false');
+      assert.ok(Math.abs(sample.night - ratio) < .015);
+      assert.ok(Math.abs(sample.red - (247 - 219 * ratio)) < 4);
+      if (!fallback) assert.ok(Math.abs(sample.appearance - ratio) < .015);
+      samples.push(sample);
+    }
+    await tab.mouse.up();
+    assert.deepEqual(samples[1], samples[3]);
+    if (fallback) {
+      const [a,b,c] = samples.map(s => s.fade);
+      assert.ok(0 < a && a < b && b < c && c < 1, 'CSS moon should crossfade during a drag');
+    }
+  }
+  await sampleGradient(page, lunar, false);
+  record('Lunar drag synchronizes the page palette and glass material in both directions');
   await lunar.click();
   assert.equal(await page.evaluate(() => window.glassDemo.theme), 'dark');
   await page.locator('[data-theme-design="eclipse"]').click();
@@ -1408,7 +1449,10 @@ try {
   await fallbackPage.locator('.glass-eclipse-toggle[data-renderer="css"]').click();
   assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'light');
   await fallbackPage.locator('[data-theme-design="lunar"]').click();
-  await fallbackPage.locator('[data-variant="lunar"][data-renderer="css"]').click();
+  const cssLunar = fallbackPage.locator('[data-variant="lunar"][data-renderer="css"]');
+  await sampleGradient(fallbackPage, cssLunar, true);
+  record('CSS fallback blends the sky and moon continuously without committing a drag');
+  await cssLunar.click();
   assert.equal(await fallbackPage.evaluate(() => document.documentElement.dataset.theme), 'dark');
   record('WebGL unavailable: controls remain usable');
   await fallback.close();

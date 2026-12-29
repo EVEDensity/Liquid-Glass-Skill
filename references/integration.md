@@ -214,6 +214,29 @@ The native button sets `data-theme` on `scope` (default `document.documentElemen
 
 The moon travels right to night and left to day. A tap takes 800 ms. A drag previews the position and commits at 40% of the travel. Optional `onProgress(p)` follows the moon continuously from 0 (day) to 1 (night). Only use it for lighting or animation. Persist the committed theme from `glassthemechange`. The WebGL2 lens samples its own sun, moon and stars inside the switch. It leaves the host backdrop untouched and does not merge with nearby shapes. An opaque CSS face handles missing WebGL2 or texture data, forced colors and reduced transparency.
 
+## Synchronized theme colors
+
+[Open the Lunar preview](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html) or serve `demo/lunar.html` locally. The preview uses the same switch as the editor, starts in daylight and leaves saved preferences alone.
+
+Pixel, Solar and Lunar publish `--glass-night` on `scope` at mount and during travel. The value follows a drag in either direction. For a page transition, reuse the host's light and dark colors. Put the rule on the themed subtree, keeping existing endpoint rules as the fallback for browsers without `color-mix()`.
+
+```css
+@supports (color: color-mix(in srgb, white, black)) {
+  :root[data-theme="light"] { --night: var(--glass-night, 0%); }
+  :root[data-theme="dark"] { --night: var(--glass-night, 100%); }
+  :root[data-theme] body {
+    background-color: color-mix(in srgb, #f8f4ec, #141614 var(--night));
+  }
+  :root[data-theme] .panel {
+    background-color: color-mix(in srgb, #f7f8f4, #1c1e1c var(--night));
+  }
+}
+```
+
+Avoid a second CSS transition on these colors. It would lag behind the pointer. Use contrasting text at intermediate brightness, as in `demo/demo.css`. The switch updates `data-theme` and emits `glassthemechange` once per committed change. A partial drag can return to its starting point without a theme change. With reduced motion enabled, a click goes directly to the endpoint. The CSS eclipse fallback blends the day and night layers without the WebGL lens.
+
+For a WebGL host, initialize the scene from the current theme and use the optional `onProgress(p)` callback to call `scene.setMaterial({appearance: p})` and schedule a render. It uses 0 for light and 1 for dark on all three designs. The renderer also accepts `'light'`, `'dark'` and `'auto'`. The legacy Pixel `glowProgress` runs in the opposite direction. Call `destroy()` before replacing a switch to release its scope variable.
+
 ## Dynamic sources
 
 For a playing video or a canvas that changes, upload the current frame before drawing:

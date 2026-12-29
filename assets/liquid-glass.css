@@ -16,6 +16,14 @@
   --glass-focus: #075b9b;
 }
 [data-theme="dark"] { color-scheme: dark; }
+@supports (color: color-mix(in srgb, black, white)) {
+  [data-theme="light"] { --glass-blend: var(--glass-night, 0%); }
+  [data-theme="dark"] { --glass-blend: var(--glass-night, 100%); }
+  [data-theme="light"], [data-theme="dark"] {
+    --glass-tint: color-mix(in srgb, rgb(255 255 255 / .62), rgb(244 249 255 / .16) var(--glass-blend));
+    --glass-shadow: color-mix(in srgb, rgb(21 47 65 / .14), rgb(7 21 38 / .22) var(--glass-blend));
+  }
+}
 .glass {
   position: relative;
   isolation: isolate;

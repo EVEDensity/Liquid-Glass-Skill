@@ -15,7 +15,7 @@ const include = [
   'assets/liquid-glass-renderer.js', 'assets/liquid-glass.css', 'assets/liquid-glass.js',
   'assets/mount-liquid-glass.js',
   'assets/wallpapers/daisy.jpg', 'assets/wallpapers/lake.jpg', 'assets/wallpapers/prism.jpg',
-  'demo/index.html', 'demo/demo.css', 'demo/demo.js', 'demo/button-editor.js',
+  'demo/index.html', 'demo/lunar.html', 'demo/demo.css', 'demo/demo.js', 'demo/button-editor.js',
   'demo/glass-menu.js', 'demo/icon-picker.js', 'demo/language.js', 'demo/lucide-catalog.json',
   'demo/merge-outline.js', 'demo/outline-editor.js', 'demo/replica.js', 'demo/shape-picker.js',
   'demo/theme-toggle.js',

@@ -78,6 +78,24 @@ const css = `
   .glass-theme-toggle .theme-thumb { background: #faf9f6; }
   .glass-theme-toggle[aria-checked="true"] .theme-thumb { background: #21252a; }
 }
+@supports (color: color-mix(in srgb, black, white)) {
+  .glass-theme-toggle:not([data-bare]) .theme-track {
+    background: color-mix(in srgb, #e6e4df, #16171a var(--glass-night));
+  }
+  .glass-theme-toggle:not([data-bare]) .theme-thumb {
+    background: color-mix(in srgb, rgb(255 255 255 / .58), rgb(33 36 42 / .92) var(--glass-night));
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-theme-toggle:not([data-bare]) .theme-thumb {
+      background: color-mix(in srgb, #faf9f6, #21252a var(--glass-night));
+    }
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass-theme-toggle:not([data-bare]) .theme-thumb {
+      background: color-mix(in srgb, #faf9f6, #21252a var(--glass-night));
+    }
+  }
+}
 @media (forced-colors: active) {
   .glass-theme-toggle .theme-track { background: Canvas; box-shadow: inset 0 0 0 1px ButtonText; }
   .glass-theme-toggle .theme-thumb { background: ButtonFace; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -172,6 +190,8 @@ export function createGlassThemeToggle(target, config = {}) {
     (root === doc ? doc.head : root).append(style);
   }
   const scope = config.scope ?? doc.documentElement;
+  const previousNight = scope.style.getPropertyValue('--glass-night');
+  const priority = scope.style.getPropertyPriority('--glass-night');
   const storageKey = config.storageKey ?? 'liquid-glass-theme';
   const readStored = () => {
     try { return scope.ownerDocument?.defaultView?.localStorage?.getItem(storageKey); }
@@ -230,7 +250,10 @@ export function createGlassThemeToggle(target, config = {}) {
   }
   function renderColor(p) {
     if (p === renderedProgress) return;
+    const first = renderedProgress === undefined;
     renderedProgress = p;
+    scope.style.setProperty('--glass-night', (100 * (1 - p)).toFixed(3) + '%');
+    if (!first) config.onProgress?.(1 - p);
     const night = [100, 133, 255];
     const neutral = [255, 212, 219];
     const day = [255, 171, 53];
@@ -446,6 +469,7 @@ export function createGlassThemeToggle(target, config = {}) {
   toggle.advanceTravel = advanceTravel;
   toggle.destroy = () => {
     cancelAnimationFrame(glowFrame);
+    scope.style.setProperty('--glass-night', previousNight, priority);
     toggle.remove();
   };
   target.append(toggle);

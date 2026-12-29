@@ -283,21 +283,15 @@ function draw() {
   let track = null;
   const bases = {};
   const now = performance.now();
-  // The scene brightness trails the thumb by roughly half a second, so the
-  // whole scene keeps gently brightening after the thumb has stopped.
-  const brightnessDt = Math.min(64, now - (lastBrightnessTick ?? now));
-  lastBrightnessTick = now;
-  const brightnessTarget = sceneProgress();
-  smoothBrightness = reduced.matches || !themeControl?.sceneState ? brightnessTarget
-    : smoothBrightness + (brightnessTarget - smoothBrightness) * (1 - Math.exp(-brightnessDt / 120));
-  if (Math.abs(smoothBrightness - brightnessTarget) < .003) smoothBrightness = brightnessTarget;
-  const brightness = smoothBrightness;
+  const brightness = sceneProgress();
   if (themeControl) {
+    // Keep text legible while the surfaces fade through mid-gray.
+    document.body.toggleAttribute('data-light-ink', brightness < .41);
     const dim = darkBackdropOpacity * (1 - brightness);
     scene.setBackdropDim(dim);
     stage.style.setProperty('--scene-dim', dim.toFixed(3));
   }
-  let colorSettling = brightness !== brightnessTarget;
+  let colorSettling = false;
   const shapes = pieces.map(piece => {
     if (piece.matches('.more-glass')) {
       const surface = piece.querySelector('.more-surface');
@@ -410,7 +404,7 @@ function draw() {
   scene.setSliderTrack(track);
   scene.setControlBases(bases);
   scene.setShapes(shapes);
-  scene.setMaterial({...material, appearance: brightness > .5 ? 'light' : 'dark'});
+  scene.setMaterial({...material, appearance: 1 - brightness});
   scene.render();
   if (colorSettling) schedule();
 }
@@ -546,9 +540,7 @@ document.querySelector('#scene').addEventListener('glassfallback', schedule);
 window.addEventListener('resize', schedule);
 let sourceReady = false;
 let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-let smoothBrightness = theme === 'dark' ? 0 : 1;
 let darkBackdropOpacity = .62;
-let lastBrightnessTick = null;
 let themeControl = null;
 const wallpapers = [...document.querySelectorAll('[data-wallpaper]')];
 let backdropRequest = 0;
@@ -829,5 +821,5 @@ if (!exported) {
     }
   });
 }
-window.glassDemo = { get available() { return scene.available; }, get material() { return { ...material }; }, get source() { return sourceReady; }, get theme() { return theme; }, get slider() { const knob = scene.shapes.find(shape => shape.slider); return knob && { knob: { ...knob }, track: { ...scene.sliderTrack } }; }, get shapes() { return scene.shapes.map(shape => ({ ...shape })); }, get bases() { return structuredClone(scene.controlBases); } };
+window.glassDemo = { get appearance() { return scene.material.appearance; }, get available() { return scene.available; }, get material() { return { ...material }; }, get source() { return sourceReady; }, get theme() { return theme; }, get slider() { const knob = scene.shapes.find(shape => shape.slider); return knob && { knob: { ...knob }, track: { ...scene.sliderTrack } }; }, get shapes() { return scene.shapes.map(shape => ({ ...shape })); }, get bases() { return structuredClone(scene.controlBases); } };
 if (exported) document.dispatchEvent(new Event('glassready'));

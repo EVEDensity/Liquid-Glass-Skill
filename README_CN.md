@@ -96,6 +96,8 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.agents\skills" | Out-Null
 
 在 **预览背景 → 主题开关样式** 里选择 **像素**、**日食** 或 **月食**。日食款的月球滑过太阳。月食款的弧形阴影扫过银白月面，露出铜红色血月和蓝紫星云。两款都在 0.8 秒内完成切换，换样式时保留当前的明暗状态。[日食和月食开关接入指南](references/integration.md#eclipse-theme-toggle)
 
+[体验大号月食开关](https://evedensity.github.io/Liquid-Glass-Skill/demo/lunar.html)。三种样式都通过 `--glass-night` 输出从 0% 到 100% 的渐变进度，可以让[页面颜色和玻璃材质跟随开关同步变化](references/integration.md#synchronized-theme-colors)。
+
 ```text
 用 $liquid-glass-ui 把现有的昼夜开关换成月食款，保留网站的主题状态和保存方式。
 ```

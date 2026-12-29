@@ -457,3 +457,45 @@ html[data-theme="dark"] #stage.fallback .glass-theme-toggle .theme-track { backg
 html[data-theme="dark"] #stage.fallback .glass-theme-toggle .theme-thumb { background: #21252a; }
 html[data-theme="dark"] #stage.fallback .glass.switch { background: #2a2c29; }
 html[data-theme="dark"] #stage.fallback .glass.segment { background: #202322; }
+
+/* The switch owns the live percentage, including interrupted slides and drag previews.
+   Use high-contrast ink on either side of mid-gray so labels never fade into the panel. */
+@supports (color: color-mix(in srgb, black, white)) {
+  html[data-theme] body {
+    --night: var(--glass-night, 0%);
+    --panel: color-mix(in srgb, #f7f8f4, #1c1e1c var(--night));
+    --panel-raised: color-mix(in srgb, #fff, #262926 var(--night));
+    --panel-line: color-mix(in srgb, #d1d9d2, #3b403b var(--night));
+    --panel-selected: color-mix(in srgb, #e3eee6, #2b392f var(--night));
+    --contrast-boost: clamp(0%, calc((var(--night) - 15%) * 3), 100%);
+    --panel-ink: color-mix(in srgb, #202820, black var(--contrast-boost));
+    --panel-muted: color-mix(in srgb, #516057, black var(--contrast-boost));
+    --panel-accent: color-mix(in srgb, #315f4e, black var(--contrast-boost));
+    background-color: color-mix(in srgb, #f8f4ec, #141614 var(--night));
+    color: var(--panel-ink);
+  }
+  html[data-theme="dark"] body { --night: var(--glass-night, 100%); }
+  html[data-theme] body[data-light-ink] {
+    --contrast-boost: clamp(0%, calc((95% - var(--night)) * 3), 100%);
+    --panel-ink: color-mix(in srgb, #e8ece7, white var(--contrast-boost));
+    --panel-muted: color-mix(in srgb, #9ba69d, white var(--contrast-boost));
+    --panel-accent: color-mix(in srgb, #8fd0a8, white var(--contrast-boost));
+  }
+  html[data-theme] .language-tools button, html[data-theme] .control-caption { color: var(--panel-ink); }
+  html[data-theme] .control-caption { background: color-mix(in srgb, #faf6ee, #262925 var(--night)); }
+  html[data-theme] .more-actions form input { background: var(--panel-raised); color: var(--panel-ink); }
+  html[data-theme] .outline-instructions :is(button,select), html[data-theme] #keep-outline {
+    background: var(--panel-raised); color: var(--panel-ink);
+  }
+  html[data-theme] #keep-outline { background: color-mix(in srgb, #dce8c8, #36452f var(--night)); }
+  @media (forced-colors: none) {
+    html[data-theme] #stage.fallback .glass:not(.more-glass,.slider), html[data-theme] #stage.fallback .more-surface {
+      background: color-mix(in srgb, rgb(236 247 248 / .9), rgb(30 36 32 / .92) var(--night));
+    }
+    html[data-theme] #stage.fallback .glass.switch { background: color-mix(in srgb, #73756d, #2a2c29 var(--night)); }
+    html[data-theme] #stage.fallback .glass.switch[aria-checked="true"] { background: #e55436; }
+    html[data-theme] #stage.fallback .glass.segment { background: color-mix(in srgb, #24282b, #202322 var(--night)); }
+    html[data-theme] #stage.fallback .glass-theme-toggle .theme-track { background: color-mix(in srgb, #e6e4df, #16171a var(--night)); }
+    html[data-theme] #stage.fallback .glass-theme-toggle .theme-thumb { background: color-mix(in srgb, #fbfaf7, #21252a var(--night)); }
+  }
+}
