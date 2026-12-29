@@ -193,12 +193,13 @@ Use the host's decoded image, video, or canvas as the sampled backdrop. Set it w
 
 ## Eclipse theme toggle
 
-Choose **Background → Switch style → Eclipse**. The editor remembers the style separately from the light/dark choice. Pixel remains the default. To use the Eclipse design, copy `assets/glass-eclipse-toggle.js` and `assets/eclipse-luna.png` together. Give it an empty mount in place of the old switch.
+Choose **Background → Switch style → Solar** or **Lunar**. Solar keeps the original Eclipse look and is the default for the code below when the variant is omitted. Lunar sweeps a curved shadow across a silver moon, revealing a copper-red surface and a star field. The editor remembers the style separately from the light/dark choice and defaults to Pixel. Copy `assets/glass-eclipse-toggle.js` and `assets/eclipse-luna.png` together. Give it an empty mount in place of the old switch.
 
 ```js
 import { createGlassEclipseToggle } from './glass/glass-eclipse-toggle.js';
 
 const toggle = createGlassEclipseToggle(document.querySelector('#theme-slot'), {
+  variant: 'lunar', // or 'solar'
   theme: document.documentElement.dataset.theme ?? 'light',
   ariaLabel: 'Dark mode',
   persist: false

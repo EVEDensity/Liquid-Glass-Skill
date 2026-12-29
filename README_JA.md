@@ -86,7 +86,7 @@ $liquid-glass-ui を使ってカレンダーの前月ボタンをガラス風に
 
 デザインが未選択の場合、skill は先に確認します。受け渡しと描画の制約については [SKILL.md](SKILL.md) と [統合ガイド](references/integration.md) を参照してください。
 
-**Background → Switch style** で **Pixel** と **Eclipse** を選べます。現在のテーマは維持されます。Eclipse では、月が 0.8 秒で滑らかに移動して太陽を覆います。[日食スイッチの組み込み方](references/integration.md#eclipse-theme-toggle)
+**Background → Switch style** で **Pixel**、**Solar**（日食）、**Lunar**（月食）を選べます。現在のテーマは維持されます。Solar では月が太陽を覆い、Lunar では青紫の星雲を背景に月が赤銅色に変わります。どちらも 0.8 秒で切り替わります。[日食・月食スイッチの組み込み方](references/integration.md#eclipse-theme-toggle)
 
 ## エディターを試す
 

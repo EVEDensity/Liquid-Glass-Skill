@@ -35,6 +35,21 @@ const styleText = `
 .glass-eclipse-toggle[aria-checked=true] .eclipse-face::after {
   background:radial-gradient(circle at 32% 23%,#303744,#080a10 80%);box-shadow:0 0 3px 1px #ffefd5;
 }
+.glass-eclipse-toggle[data-variant=lunar] .eclipse-face {
+  background:linear-gradient(165deg,#568fcc,#e1d8f1 58%,#ffc398);
+}
+.glass-eclipse-toggle[data-variant=lunar] .eclipse-face::before {
+  scale:.35;box-shadow:0 0 30px 16px #ffce7a;
+}
+.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face {
+  background:radial-gradient(circle at 18% 35%,#ffdead 1%,transparent 2%),
+    radial-gradient(circle at 40% 69%,#fafbff 1%,transparent 2%),linear-gradient(145deg,#090c32,#44377b 36%,#110c25 70%);
+}
+.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face::before { display:none; }
+.glass-eclipse-toggle[data-variant=lunar][aria-checked=true] .eclipse-face::after {
+  background:radial-gradient(circle at 23% 21%,#ffc17b,#de5038 40%,#78192c 72%,#290724);
+  box-shadow:0 0 8px 1px #ff8554,inset 2px 1px 2px #ffdda4;
+}
 .glass-eclipse-toggle[data-renderer="webgl"] .eclipse-face { display:none; }
 @media (forced-colors:active) {
   .glass-eclipse-toggle { border:2px solid ButtonText; }
@@ -52,7 +67,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform vec3 view;       // framebuffer pixels, then globe radius
 uniform vec4 pose;       // travel, height, sky darkening, solar power
-uniform vec4 eclipse;    // corona, diamond, starfield opacity, unused
+uniform vec4 eclipse;    // corona, diamond, starfield opacity, lunar variant
 uniform sampler2D terrain;
 
 out vec4 outColor;
@@ -66,6 +81,7 @@ float slot(vec2 p){return length(vec2(max(abs(p.x)-halfRun,0.),p.y))-trackR;}
 vec3 skyColor(float k) {
     return mix(vec3(234.,231.,227.),vec3(14.,16.,20.),k)+vec3(2.,9.,24.)*(4.*k*(1.-k));
 }
+vec3 umbra(vec2 q, vec3 n, float z, float rock, float travel, float relief);
 vec3 lunar(vec2 pos, float travel, float dusk, float ambient, float height, float aa){
     // Orthographic sphere. Recover the local meridian for a rolling, slightly tilted moon.
     float z=sqrt(max(.000005,1.-dot(pos,pos)));
@@ -82,6 +98,7 @@ vec3 lunar(vec2 pos, float travel, float dusk, float ambient, float height, floa
     vec3 key=normalize(vec3(-.22,.78,.62));
     float plane=dot(sphere,key);
     float relief=dot(n-sphere,key);
+    if(eclipse.w>.5) return umbra(pos,n,z,rock,travel,relief);
     float diff=sat(.46+.52*plane);
     float shade=98.+98.*diff+17.*pow(z,.7)+rock*102.+relief*110.;
     float bounce=4.*pow(1.-z,2.);
@@ -119,6 +136,111 @@ vec3 starsAt(vec2 point, float scale){
     vec3 color = mix(vec3(.64,.782,1.),vec3(1.,.83,.64),smoothstep(.63,.78,hash(cell+3.3)));
     return color*235.*light*(.14+.4*h+.54*bright);
 }
+// A broad penumbra sweeps over the globe. Red light remains inside Earth's shadow.
+vec3 umbra(vec2 q, vec3 n, float z, float rock, float travel, float relief){
+    vec2 axis = normalize(vec2(.83,-.55));
+    float distanceToEdge = length(q-axis*mix(3.31,.94,travel))-2.014;
+    float light = smoothstep(-.024,.206,distanceToEdge);
+    float warmth = exp(-2.45*max(0.,-distanceToEdge));
+    float top = sat(dot(n,normalize(vec3(-.58,.72,.23)))*.5+.5);
+    float albedo = clamp(1.+rock*.86+relief*.42,.55,1.35);
+    float plains = (.48+.32*z+.19*top+relief*.4)*albedo;
+    vec3 silver = mix(vec3(166.,184.,217.),vec3(255.,248.,224.),top)*plains;
+    silver += vec3(43.,32.,15.)*pow(max(n.x,0.),4.)*(1.-travel);
+    vec3 earth = mix(vec3(52.,7.,29.),vec3(175.,42.,21.),smoothstep(.12,.93,top));
+    earth += vec3(51.,17.,5.)*z;
+    earth = mix(earth,vec3(269.,134.,64.),warmth);
+    earth *= (.73+.26*z+.16*top)*albedo;
+    earth += vec3(60.,82.,47.)*bell(distanceToEdge/.105);
+    silver -= max(vec3(0.),silver-vec3(228.))*.69;
+    vec3 tint = mix(earth,silver,light);
+    float rim = pow(1.-z,2.);
+    return tint + mix(vec3(160.,51.,23.),vec3(175.,194.,240.),light)*rim*(.38+.62*top);
+}
+float cloudNoise(vec2 p){
+    vec2 f = fract(p), i = floor(p);
+    f *= f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y);
+}
+float vapor(vec2 p){
+    float f=0., a=.52;
+    for(int i=0; i<5; i++){
+        f+=a*cloudNoise(p);
+        p=mat2(1.73,1.18,-1.18,1.73)*p+vec2(8.,12.);
+        a*=.5;
+    }
+    return f;
+}
+// Bright pinpoints and fine diffraction spikes, sized to stay legible in a small switch.
+float glint(vec2 p, float size){
+    vec2 d=abs(p)/size;
+    float r=length(d);
+    float rays=exp(-10.*sqrt(d.x*d.y)-1.9*r)*1.86;
+    float core=bell(r/.112);
+    return core+rays+.25*exp(-4.*r);
+}
+vec3 lunarSky(vec2 p, vec2 q, float travel, float dusk, float aa, float edge){
+    float enter = 1.-smoothstep(-.22,-.048,edge);
+    float y = p.y + .12*p.x;
+    float mist = vapor(p*vec2(1.5,3.2)+vec2(.31*travel,4.7));
+    float fold = vapor(p*vec2(.85,1.4)+vec2(2.5,2.7));
+    float lane = p.y-.44*p.x-.51+.52*(fold-.5)+.22*sin(p.x*2.6+.2);
+    float cloud = bell((lane+.15)/.43)*smoothstep(.21,.83,mist);
+    float drift = bell((lane-.18)/.87)*smoothstep(.18,.85,fold);
+    vec3 night = mix(vec3(6.,11.,39.),vec3(46.,18.,57.),sat(.36-y*.34));
+    night+=vec3(33.,47.,138.)*drift + vec3(111.,43.,104.)*cloud;
+    night+=vec3(63.,94.,171.)*bell((lane-.03+.20*mist)/.083)*cloud;
+    night+=vec3(26.,56.,100.)*bell((p.y+.55+.32*p.x)/.34)*mist;
+    float air = smoothstep(-.84,.9,y+.36*(fold-.5));
+    vec3 sky=mix(vec3(255.,169.,146.),vec3(75.,146.,224.),air);
+    sky+=vec3(27.,32.,28.)*bell((y+.13)/.48);
+    float cloudEdge = .53-mist+.23*sin(p.x*1.5+1.7)+.84*(p.y+.34);
+    sky=mix(sky,vec3(255.,221.,202.)+vec3(0.,21.,31.)*mist,
+            .83*(1.-smoothstep(-.25,.22,cloudEdge)));
+    sky+=vec3(31.,26.,25.)*bell(cloudEdge/.074);
+    sky+=vec3(36.,30.,25.)*bell((y-.49+mist*.66)/.083)*smoothstep(.24,.75,fold);
+    // A small sun sinks into the cloud bank before the umbra arrives.
+    float setting = smoothstep(0.,.59,travel);
+    vec2 toSun = p-vec2(1.58,.15-setting*.62);
+    float rd=length(toSun);
+    float phi=atan(toSun.y,toSun.x);
+    float rays=pow(.5+.5*cos(24.*phi),18.)*smoothstep(.34,.42,rd)*(1.-smoothstep(.43,.61+.09*cos(12.*phi),rd));
+    vec3 sunLight=vec3(255.,157.,63.)*exp(-rd*rd*1.69);
+    vec3 col = mix(sky,night,dusk);
+    float sun = 1.-smoothstep(.14,.61,travel);
+    col+=sun*(sunLight*.32+vec3(102.,90.,62.)*rays);
+    col+=sun*vec3(95.,76.,45.)*bell((rd-.393)/(.008+.56*aa));
+    float disc = 1.-smoothstep(.305-aa,.305+aa,rd);
+    col=mix(col,mix(vec3(255.,253.,209.),vec3(255.,143.,48.),setting),disc*sun);
+    vec2 orbit = p-vec2(.15,.2);
+    float arc = length(vec2(orbit.x*.4,orbit.y+.27*orbit.x))-.863;
+    float gold = bell(arc/(.006+.52*aa))*.35 + bell((arc-.052)/(.004+.39*aa))*.13;
+    col+=gold*vec3(164.,117.,84.)*enter;
+    vec2 field=p+vec2(.14,.06)*(1.-travel);
+    col+=(starsAt(field,2.08)+starsAt(field+4.4,1.41))*(.23+1.03*dusk)*enter;
+    float pulse = sin(3.14159265*travel);
+    float spark = glint(p-vec2(-1.84,.36),.32+.16*pulse)
+                + glint(p-vec2(-.97,-.29),.21)
+                + glint(p-vec2(-.45,.61),.15)
+                + glint(p-vec2(.03,.19),.16+.28*pulse)
+                + glint(p-vec2(-2.16,-.30),.13)
+                + glint(p-vec2(.41,-.63),.18)
+                + glint(p-vec2(.72,.53),.23);
+    col+=mix(vec3(176.,164.,126.),vec3(255.,213.,158.),dusk)*spark*enter;
+    vec2 comet=p-vec2(-1.49-.29*travel,-.12+.16*travel);
+    float along=dot(comet,vec2(.853,.522));
+    float across=dot(comet,vec2(-.522,.853));
+    float trail=bell(across/(.009+.48*aa))*exp(-max(0.,along)*3.5)*smoothstep(-aa,aa,along);
+    col+=vec3(175.,203.,255.)*(trail+glint(comet,.106))*dusk;
+    float md=length(q)-1.;
+    float intensity=.64+.38*dot(normalize(q+vec2(.0001)),vec2(-.72,.69));
+    col*=1.-.27*exp(-abs(md)*6.);
+    col+=mix(vec3(184.,222.,255.),vec3(255.,73.,25.),dusk)*intensity*
+         (.76*exp(-abs(md)*32.)+.38*exp(-abs(md)*6.)+.19*exp(-abs(md)*2.));
+    col*=.72+.28*enter;
+    return col;
+}
 void main(){
     float unit=view.z,aa=1./unit;
     vec2 p=(gl_FragCoord.xy-.5*view.xy)/unit;
@@ -139,63 +261,73 @@ void main(){
     float day=1.-dusk;
     float edge=slot(p);
     float inTrack=1.-smoothstep(-aa,aa,edge);
-    vec3 col=skyColor(dusk);
-    // Long penumbra cast by the moon across the porcelain.
-    float beam=(1.-smoothstep(-.5,1.8,q.x))*bell(q.y/(1.01+.155*max(0.,-q.x)));
-    col-=vec3(9.5,6.8,2.)*beam*day;
-    col-=vec3(1.4,1.6,2.)*smoothstep(1.6,5.8,length(p))*(.6+.4*dusk);
-    float scattered=exp(-.235*d*d);
-    float soft=exp(-.078*d*d);
-    vec3 daylight=vec3(20.,21.,17.)*scattered+vec3(7.,6.,1.)*soft;
-    vec3 fire=(vec3(143.,75.,26.)*scattered+vec3(26.,7.,1.)*soft);
-    float warm=mix(1.-smoothstep(.39,1.,power),smoothstep(.05,.64,dusk),.5);
-    vec3 glow=mix(daylight,fire,warm)*power;
-    col+=glow;
-    // Rounded recess with an occlusion gradient, a narrow bevel and a reflected lower lip.
-    float face=slot(p-vec2(.035,-.070));
-    float cavity=smoothstep(-.127,.077,face);
-    float bevel=bell((edge+.045)/.062);
-    float ny=clamp(p.y/max(.6,trackR+edge),-1.,1.);
-    float nx=clamp((p.x-clamp(p.x,-halfRun,halfRun))/(trackR+edge+.0001),-1.,1.);
-    float facing=ny*.86-nx*.46;
-    float direct=smoothstep(-1.42,.78,p.x)*power;
-    float shadow=(cavity*.724+.22*bevel+exp(min(0.,edge*6.))*.186);
-    vec3 groove=col*(1.-.275*shadow*(1.-.84*direct));
-    groove-=mix(vec3(.6,.8,1.8),vec3(4.2,5.,5.8),dusk);
-    groove+=mix(vec3(28.,27.,28.),vec3(8.,9.,11.),dusk)*bevel*smoothstep(-.15,.68,-facing);
-    groove+=vec3(16.,9.,1.)*bell((edge+.056)/.105)*direct;
-    groove+=vec3(4.,3.,1.)*smoothstep(.05,.98,-ny)*day;
-    groove+=vec3(39.,29.,12.)*bell(edge/.011)*day*.45;
-    col=mix(col,groove,inTrack);
-    col+=vec3(8.,7.,7.)*bell(edge/.012)*day;
-    // Ambient contact and the reflection of the amber light on the inside of the slot.
-    vec2 shadowVec=(q+vec2(.033,.061+lift*.43))*vec2(.992,1.);
-    float ms=max(0.,length(shadowVec)-.897);
-    float contact=.187*exp(-ms*6.5)+.094*exp(-ms*2.95);
-    col*=1.-contact*(1.-.48*lift);
-    col+=vec3(24.,12.,1.)*bell((m-1.02)/.43)*smoothstep(-.3,1.,q.x)*power*day;
-    col+=vec3(22.,20.,10.)*bell(sd/.197)*power;
-    col+=vec3(31.,28.,12.)*bell(sd/.04)*power;
-    vec3 ambientPeak=max(vec3(0.),col-vec3(248.,248.,244.));
-    col=col-ambientPeak+vec3(9.,9.,12.)*(1.-exp(-ambientPeak/11.));
-    // Warm limb darkening, yellow aureole and white-hot center.
-    float rim=exp(min(0.,sd*8.4)),hair=exp(min(0.,sd*49.));
-    vec3 core=mix(vec3(153.,57.,20.),vec3(255.,196.,106.),smoothstep(.0,.64,power));
-    core=mix(core,vec3(255.,255.,240.),smoothstep(.54,1.,power));
-    core-=mix(vec3(34.,36.,27.),vec3(0.,1.,37.),smoothstep(.32,1.,power))*rim;
-    core-=vec3(1.,29.,54.)*hair;
-    core+=vec3(1.,.2,.2)*bell(d/.45);
-    col=mix(col,core,1.-smoothstep(-aa,aa,sd));
-    if (stars>0. && glass<0.) {
-        vec3 sky=starsAt(p,1.79)+starsAt(p+5.6,1.31);
-        col+=sky*stars*(1.-smoothstep(-.34,-.09,glass));
+    vec3 col;
+    if (eclipse.w > .5) {
+        col = lunarSky(p,q,travel,dusk,aa,glass);
+    } else {
+        col=skyColor(dusk);
+        // Long penumbra cast by the moon across the porcelain.
+        float beam=(1.-smoothstep(-.5,1.8,q.x))*bell(q.y/(1.01+.155*max(0.,-q.x)));
+        col-=vec3(9.5,6.8,2.)*beam*day;
+        col-=vec3(1.4,1.6,2.)*smoothstep(1.6,5.8,length(p))*(.6+.4*dusk);
+        float scattered=exp(-.235*d*d);
+        float soft=exp(-.078*d*d);
+        vec3 daylight=vec3(20.,21.,17.)*scattered+vec3(7.,6.,1.)*soft;
+        vec3 fire=(vec3(143.,75.,26.)*scattered+vec3(26.,7.,1.)*soft);
+        float warm=mix(1.-smoothstep(.39,1.,power),smoothstep(.05,.64,dusk),.5);
+        vec3 glow=mix(daylight,fire,warm)*power;
+        col+=glow;
+        // Rounded recess with an occlusion gradient, a narrow bevel and a reflected lower lip.
+        float face=slot(p-vec2(.035,-.070));
+        float cavity=smoothstep(-.127,.077,face);
+        float bevel=bell((edge+.045)/.062);
+        float ny=clamp(p.y/max(.6,trackR+edge),-1.,1.);
+        float nx=clamp((p.x-clamp(p.x,-halfRun,halfRun))/(trackR+edge+.0001),-1.,1.);
+        float facing=ny*.86-nx*.46;
+        float direct=smoothstep(-1.42,.78,p.x)*power;
+        float shadow=(cavity*.724+.22*bevel+exp(min(0.,edge*6.))*.186);
+        vec3 groove=col*(1.-.275*shadow*(1.-.84*direct));
+        groove-=mix(vec3(.6,.8,1.8),vec3(4.2,5.,5.8),dusk);
+        groove+=mix(vec3(28.,27.,28.),vec3(8.,9.,11.),dusk)*bevel*smoothstep(-.15,.68,-facing);
+        groove+=vec3(16.,9.,1.)*bell((edge+.056)/.105)*direct;
+        groove+=vec3(4.,3.,1.)*smoothstep(.05,.98,-ny)*day;
+        groove+=vec3(39.,29.,12.)*bell(edge/.011)*day*.45;
+        col=mix(col,groove,inTrack);
+        col+=vec3(8.,7.,7.)*bell(edge/.012)*day;
+        // Ambient contact and the reflection of the amber light on the inside of the slot.
+        vec2 shadowVec=(q+vec2(.033,.061+lift*.43))*vec2(.992,1.);
+        float ms=max(0.,length(shadowVec)-.897);
+        float contact=.187*exp(-ms*6.5)+.094*exp(-ms*2.95);
+        col*=1.-contact*(1.-.48*lift);
+        col+=vec3(24.,12.,1.)*bell((m-1.02)/.43)*smoothstep(-.3,1.,q.x)*power*day;
+        col+=vec3(22.,20.,10.)*bell(sd/.197)*power;
+        col+=vec3(31.,28.,12.)*bell(sd/.04)*power;
+        vec3 ambientPeak=max(vec3(0.),col-vec3(248.,248.,244.));
+        col=col-ambientPeak+vec3(9.,9.,12.)*(1.-exp(-ambientPeak/11.));
+        // Warm limb darkening, yellow aureole and white-hot center.
+        float rim=exp(min(0.,sd*8.4)),hair=exp(min(0.,sd*49.));
+        vec3 core=mix(vec3(153.,57.,20.),vec3(255.,196.,106.),smoothstep(.0,.64,power));
+        core=mix(core,vec3(255.,255.,240.),smoothstep(.54,1.,power));
+        core-=mix(vec3(34.,36.,27.),vec3(0.,1.,37.),smoothstep(.32,1.,power))*rim;
+        core-=vec3(1.,29.,54.)*hair;
+        core+=vec3(1.,.2,.2)*bell(d/.45);
+        col=mix(col,core,1.-smoothstep(-aa,aa,sd));
+        if (stars>0. && glass<0.) {
+            vec3 sky=starsAt(p,1.79)+starsAt(p+5.6,1.31);
+            col+=sky*stars*(1.-smoothstep(-.34,-.09,glass));
+        }
     }
     if(md<aa*1.2){
         vec3 surface=lunar(q,travel,dusk,stars,lift,aa);
         col=mix(col,surface,1.-smoothstep(-aa*.82,aa*.82,md));
     }
     // The thin photosphere has a shorter falloff on the lunar side.
-    if(halo>.0001){
+    if(eclipse.w>.5) {
+        float gleam = .53 + .45 * (-q.x*.78+q.y*.61);
+        col+=mix(vec3(229.,248.,255.),vec3(255.,157.,81.),dusk)*gleam*bell(md/(.012+.64*aa));
+        col+=vec3(255.,193.,114.)*glint(q-vec2(-.80,.60),.23)*dusk;
+        col+=vec3(145.,131.,226.)*bell((glass+.081)/(.008+.42*aa))*.26;
+    } else if(halo>.0001){
         float phi=atan(q.y,q.x);
         float stream=1.+.068*sin(7.*phi)+.036*sin(18.*phi+.4)+.04*cos(27.*phi)+.023*sin(39.*phi);
         float rolloff=abs(md)*(md<0.?1.65:1.);
@@ -204,7 +336,7 @@ void main(){
         haze*=.36+.64*smoothstep(-.12,.015,md);
         col+=vec3(232.,227.,218.)*(line+haze)*halo;
     }
-    if(diamond>.0001){
+    if(eclipse.w<.5 && diamond>.0001){
         vec2 f=p-(moon+vec2(.981,.026));
         float dist=length(f);
         float blaze=exp(-dist*3.)+.45*exp(-dist*.94)+1.42*exp(-dist*14.);
@@ -224,7 +356,7 @@ void main(){
     outColor=vec4(col/255.,1.);
 }`;
 
-function makeRenderer(canvas, image) {
+function makeRenderer(canvas, image, lunar) {
   const gl = canvas.getContext('webgl2', { antialias:false, alpha:true, depth:false });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -263,7 +395,7 @@ function makeRenderer(canvas, image) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform3f(view, canvas.width, canvas.height, radius);
       gl.uniform4f(pose, travel, 0, dusk, power);
-      gl.uniform4f(eclipse, halo, flash, stars, 0);
+      gl.uniform4f(eclipse, halo, flash, stars, lunar ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   };
@@ -294,6 +426,8 @@ export function createGlassEclipseToggle(target, config = {}) {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = 'glass-eclipse-toggle';
+  const lunar = config.variant === 'lunar';
+  button.dataset.variant = lunar ? 'lunar' : 'solar';
   button.setAttribute('role', 'switch');
   button.setAttribute('aria-checked', String(theme === 'dark'));
   button.setAttribute('aria-label', ariaLabel);
@@ -359,7 +493,7 @@ export function createGlassEclipseToggle(target, config = {}) {
   function updateSurface() {
     if (abort.signal.aborted) return;
     if (ready && !opaque.matches && !lost && !renderer) {
-      try { renderer = makeRenderer(canvas, image); }
+      try { renderer = makeRenderer(canvas, image, lunar); }
       catch (error) { console.warn('Eclipse uses the CSS fallback.', error); }
     }
     const active = !!renderer && !opaque.matches && !lost;

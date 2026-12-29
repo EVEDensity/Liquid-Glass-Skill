@@ -3,8 +3,9 @@ import { createGlassEclipseToggle } from '../assets/glass-eclipse-toggle.js';
 import { stepGlassMotion, sampleGlassMotion } from '../assets/glass-motion.js';
 
 // Eclipse has its own illuminated glass track. Keep it out of the lens merge field.
-export function mountEclipseToggle(stage, { schedule, onThemeChange, getStrings }) {
+export function mountEclipseToggle(stage, { schedule, onThemeChange, getStrings }, variant = 'solar') {
   const toggle = createGlassEclipseToggle(stage.querySelector('#theme-tools'), {
+    variant,
     theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
     ariaLabel: getStrings().themeToggle,
     onProgress: schedule,

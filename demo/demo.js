@@ -626,15 +626,15 @@ if (!exported) {
   const designs = [...document.querySelectorAll('[data-theme-design]')];
   const designKey = 'liquid-glass-theme-design';
   function useDesign(design) {
-    const eclipse = design === 'eclipse';
     themeControl?.destroy();
-    themeControl = (eclipse ? mountEclipseToggle : mountThemeToggle)(stage, toggleOptions);
+    themeControl = design === 'pixel' ? mountThemeToggle(stage, toggleOptions)
+      : mountEclipseToggle(stage, toggleOptions, design === 'lunar' ? 'lunar' : 'solar');
     for (const button of designs) button.setAttribute('aria-pressed', String(button.dataset.themeDesign === design));
     schedule();
   }
   let savedDesign;
   try { savedDesign = localStorage.getItem(designKey); } catch { /* private browsing */ }
-  useDesign(savedDesign === 'eclipse' ? 'eclipse' : 'pixel');
+  useDesign(designs.some(button => button.dataset.themeDesign === savedDesign) ? savedDesign : 'pixel');
   for (const button of designs) button.addEventListener('click', () => {
     const design = button.dataset.themeDesign;
     if (button.getAttribute('aria-pressed') === 'true') return;
